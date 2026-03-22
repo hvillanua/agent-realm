@@ -27,6 +27,8 @@ Started: Sun Mar 22 23:33:45 JST 2026
 - Call `generateCreatureTextures(scene)` and `createCreatureAnimations(scene)` in scene's `create()` before instantiating AgentSprites
 - `walkTo()` not `moveTo()` — Phaser Container already has a `moveTo` method for child ordering
 - 3 creature types: "knight", "mage", "goblin" — use `CREATURE_TYPES` array for random assignment
+- UI overlay panels live in `src/ui/` — use vanilla DOM, append to `document.body`, call `stopPropagation()` on pointer/wheel events
+- Dark/fantasy theme: gold `#c9a84c`, dark purple `#2a1f3d`, dark bg `#1a1a2e`, muted text `#e0d8c8`, font `monospace`
 
 ---
 
@@ -124,5 +126,21 @@ Started: Sun Mar 22 23:33:45 JST 2026
   - When agent needs to move zones, `walkTo()` fires first, then a delayed call plays the target animation after arrival
   - VillageScene.shutdown() unsubscribes from the store to prevent leaks
   - `getVisualSystem()` on VillageScene provides access for future UI interactions (click to inspect, etc.)
+  - Manual browser verification needed (no browser testing tools available)
+---
+
+## 2026-03-22 - US-009
+- Built spawn agent panel as HTML overlay positioned over Phaser canvas
+- Toggle button (floating "+" at bottom-right) and keyboard shortcut ("S" key) to open/close
+- Panel has textarea for task, dropdown for model (sonnet/opus/haiku), and Spawn button
+- Invokes `spawn_agent` Tauri command with SpawnRequest payload
+- Dark/fantasy theme with gold (#c9a84c) accents on dark purple (#2a1f3d) background
+- Panel stops pointer/wheel events from propagating to Phaser canvas
+- Files changed: src/ui/SpawnPanel.ts (new), src/main.ts (added SpawnPanel import and init)
+- **Learnings for future iterations:**
+  - UI overlay panels should call `stopPropagation()` on pointerdown and wheel events to prevent Phaser canvas interaction
+  - Check `e.target.tagName` before handling keyboard shortcuts to avoid conflicts when typing in inputs
+  - `invoke("spawn_agent", { request })` — Tauri commands expect named args matching the Rust function parameter names
+  - HTML overlays are created via vanilla DOM manipulation and appended to `document.body` alongside the game container
   - Manual browser verification needed (no browser testing tools available)
 ---

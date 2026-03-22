@@ -173,8 +173,8 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 9,
-      "passes": false,
-      "notes": "Use vanilla DOM manipulation (no framework). Style with CSS variables for theming."
+      "passes": true,
+      "notes": "Vanilla DOM overlay with dark/fantasy CSS. Toggle via floating '+' button or 'S' key. Escape to close. Invokes spawn_agent Tauri command with task and model. Panel stops pointer/wheel events from reaching Phaser canvas."
     },
     {
       "id": "US-010",

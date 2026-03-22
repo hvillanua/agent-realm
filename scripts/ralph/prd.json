@@ -112,8 +112,8 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 6,
-      "passes": false,
-      "notes": "If Tiled tilemap is too complex to generate programmatically, create the map using Phaser's tilemap API directly with simple colored tiles per zone. Phaser 3.50+ supports isometric tilemaps natively."
+      "passes": true,
+      "notes": "Programmatic isometric tilemap with 16x16 grid, 64x32 tiles, 5 colored zones. Zone constants exported from src/game/zones.ts. Camera supports drag-to-pan and scroll-to-zoom. Depth sorting by Y coordinate."
     },
     {
       "id": "US-007",

@@ -18,6 +18,9 @@ Started: Sun Mar 22 23:33:45 JST 2026
 - Tokio `time` feature needed for `tokio::time::timeout` in stdout reader
 - Frontend TS types are in `src/types/agent.ts`; AgentStore singleton in `src/store/AgentStore.ts`
 - Import `agentStore` from `src/store/AgentStore` and call `onChange()` to react to agent state changes
+- Zone positions exported from `src/game/zones.ts` as ZONE_FORGE, ZONE_MINE, ZONE_LIBRARY, ZONE_TAVERN, ZONE_CAMP
+- Use `isoToScreen(col, row)` from `src/game/zones.ts` to convert tile coords to pixel coords
+- `getZoneAt(col, row)` returns zone name or null for a given tile coordinate
 
 ---
 
@@ -75,4 +78,18 @@ Started: Sun Mar 22 23:33:45 JST 2026
   - AgentStore is a singleton (`agentStore`) — import from `src/store/AgentStore.ts`
   - `initAgentEvents()` must be called at app startup to restore existing agents and subscribe to events
   - Store's `onChange()` returns an unsubscribe function for cleanup
+---
+
+## 2026-03-22 - US-006
+- Created isometric village tilemap with 5 distinct zones (Forge, Mine, Library, Tavern, Camp)
+- Files changed: src/game/zones.ts (new), src/game/scenes/VillageScene.ts (rewritten)
+- **Learnings for future iterations:**
+  - Isometric projection: `screenX = (tileX - tileY) * 32`, `screenY = (tileX + tileY) * 16`
+  - Zone positions are exported as `ZONE_FORGE`, `ZONE_MINE`, etc. from `src/game/zones.ts` — use these for agent movement targets
+  - `isoToScreen()` and `getZoneAt()` are the key utility functions for coordinate conversion
+  - Tile textures generated programmatically via `Graphics.generateTexture()` — no external assets needed
+  - Depth sorting uses Y coordinate: `sprite.setDepth(y)` ensures correct overlap
+  - Camera drag-to-pan uses pointer events; scroll-to-zoom uses wheel event with Clamp(0.5, 3)
+  - Building markers are placed at zone centers with labels — depth set to `y + 1` to render above ground tiles
+  - Manual browser verification needed (no browser testing tools available)
 ---

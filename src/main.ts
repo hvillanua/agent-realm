@@ -4,6 +4,7 @@ import { VillageScene } from "./game/scenes/VillageScene";
 import { initAgentEvents } from "./store/events";
 import { SpawnPanel } from "./ui/SpawnPanel";
 import { AgentSidebar } from "./ui/AgentSidebar";
+import { StatusBar } from "./ui/StatusBar";
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -23,6 +24,7 @@ initAgentEvents().catch((err) => {
 });
 
 // Initialize UI overlays
+new StatusBar();
 new SpawnPanel();
 const agentSidebar = new AgentSidebar();
 

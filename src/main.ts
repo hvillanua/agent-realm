@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { BootScene } from "./game/scenes/BootScene";
 import { VillageScene } from "./game/scenes/VillageScene";
 import { initAgentEvents } from "./store/events";
+import { SpawnPanel } from "./ui/SpawnPanel";
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -19,3 +20,6 @@ new Phaser.Game(config);
 initAgentEvents().catch((err) => {
   console.error("Failed to initialize agent events:", err);
 });
+
+// Initialize spawn panel UI overlay
+new SpawnPanel();

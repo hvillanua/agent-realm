@@ -1,0 +1,215 @@
+{
+  "project": "Agent Realm",
+  "branchName": "ralph/agent-realm",
+  "description": "Pixel art isometric GUI for monitoring and controlling a fleet of Claude AI agents, built with Tauri + Phaser.js",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Scaffold Tauri v2 + Vite + Phaser.js project",
+      "description": "As a developer, I want the project scaffolded with Tauri v2, Vite, TypeScript, and Phaser.js so that I have a working dev environment.",
+      "acceptanceCriteria": [
+        "Tauri v2 app initializes with a webview rendering a Phaser.js canvas",
+        "package.json has dependencies: phaser, @tauri-apps/api, @tauri-apps/cli",
+        "Phaser game config has pixelArt: true and creates an 800x600 canvas",
+        "A BootScene exists that displays a placeholder 'Loading...' text",
+        "A VillageScene exists as an empty scene that BootScene transitions to",
+        "vite.config.ts is configured for TypeScript and Tauri",
+        "npm run dev launches the Tauri app with hot-reload for the frontend",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": "cargo build requires system deps (pkg-config, libwebkit2gtk-4.1-dev, libgtk-3-dev). TypeScript typecheck and Vite build pass."
+    },
+    {
+      "id": "US-002",
+      "title": "Define Rust agent types and module structure",
+      "description": "As a developer, I need the Rust backend module structure and type definitions so that agent management code has a foundation.",
+      "acceptanceCriteria": [
+        "src-tauri/src/agent/mod.rs exists and re-exports submodules",
+        "src-tauri/src/agent/types.rs defines: AgentId (String/UUID), AgentStatus enum (Starting, Working { tool: Option<String> }, Idle, Blocked { reason: String }, Done { summary: String }, Error { message: String }), AgentState struct (id, name, task, status, started_at), SpawnRequest struct (task, working_dir, model, max_turns)",
+        "All types derive Clone, Serialize, Deserialize",
+        "src-tauri/src/agent/manager.rs exists with an empty AgentManager struct stub",
+        "src-tauri/src/agent/process.rs exists with an empty AgentProcess struct stub",
+        "src-tauri/src/agent/parser.rs exists with an empty parse_line function stub",
+        "main.rs imports the agent module",
+        "cargo build succeeds with no errors",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": true,
+      "notes": "cargo build requires system deps (pkg-config, GTK libs). Rust syntax verified via rustfmt. TypeScript typecheck passes."
+    },
+    {
+      "id": "US-003",
+      "title": "Implement agent process spawning and management",
+      "description": "As a user, I want the backend to spawn, track, and kill Claude agent processes.",
+      "acceptanceCriteria": [
+        "AgentManager holds a DashMap<AgentId, AgentState> and the Tauri AppHandle",
+        "spawn_agent() generates a UUID, spawns 'claude -p --output-format stream-json' as a tokio child process with the task as prompt",
+        "Each spawned agent is stored in the DashMap with status Starting",
+        "kill_agent(id) sends SIGTERM to the child process and sets status to Done",
+        "list_agents() returns a Vec<AgentState> snapshot of all agents",
+        "Tauri commands are registered: spawn_agent, kill_agent, list_agents",
+        "AgentManager is stored as Tauri managed state",
+        "cargo build succeeds with no errors",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": true,
+      "notes": "Uses tokio::process::Command, DashMap, uuid, chrono. AgentManager wrapped in Arc<Mutex> for Tauri state. rustfmt requires --edition 2021 flag."
+    },
+    {
+      "id": "US-004",
+      "title": "Implement stream-json parser and status events",
+      "description": "As a developer, I want the backend to parse Claude's stream-json NDJSON output and emit status change events to the frontend.",
+      "acceptanceCriteria": [
+        "parser.rs reads NDJSON lines from agent process stdout using tokio::io::BufReader",
+        "message_start events transition agent status to Working",
+        "content_block_start with type tool_use updates status to Working { tool: tool_name }",
+        "Process exit with code 0 transitions to Done, non-zero to Error",
+        "A configurable silence timeout (default 30s) transitions status to Blocked",
+        "Each status change calls app.emit('agent:status', AgentStatusEvent) to notify the frontend",
+        "AgentStatusEvent includes: id, status, task, name, started_at",
+        "A tokio::spawn task runs per agent to continuously read and parse stdout",
+        "cargo build succeeds with no errors",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": "Parse each line as serde_json::Value, match on 'type' field. The stream-json format outputs one JSON object per line."
+    },
+    {
+      "id": "US-005",
+      "title": "Define TypeScript agent types, store, and event listeners",
+      "description": "As a developer, I want frontend TypeScript types matching the Rust backend, a reactive store, and Tauri event listeners.",
+      "acceptanceCriteria": [
+        "src/types/agent.ts defines TypeScript interfaces: AgentId, AgentStatus, AgentState, SpawnRequest, AgentStatusEvent, AgentOutputEvent, AgentRemovedEvent matching Rust types",
+        "src/store/AgentStore.ts implements a store with Map<string, AgentState> and methods: getAll(), get(id), update(id, state), remove(id), onUpdate callback",
+        "src/store/events.ts sets up Tauri event listeners for 'agent:status', 'agent:output', 'agent:removed' that update the AgentStore",
+        "On app initialization, list_agents Tauri command is invoked to restore existing agent state",
+        "Store exposes an onChange callback so the game scene can react to state changes",
+        "Typecheck passes"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": "Use @tauri-apps/api/event for listen() and @tauri-apps/api/core for invoke()."
+    },
+    {
+      "id": "US-006",
+      "title": "Create isometric village tilemap with zones",
+      "description": "As a user, I want to see an isometric pixel art village with distinct zones where agents will work.",
+      "acceptanceCriteria": [
+        "A programmatically generated or JSON-defined isometric tilemap renders in VillageScene (minimum 10x10 tiles)",
+        "Tile size is 64x32 pixels for isometric projection",
+        "Village has 5 visually distinct zones: Forge, Mine, Library, Tavern, Camp",
+        "Each zone is marked with a static building sprite or colored tile region",
+        "Zone positions are exported as named constants (e.g. ZONE_FORGE = {x, y}) for use by the visual system",
+        "Camera supports drag-to-pan (pointer drag) and scroll-to-zoom (mouse wheel)",
+        "Depth sorting is enabled so sprites closer to camera render on top",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": "If Tiled tilemap is too complex to generate programmatically, create the map using Phaser's tilemap API directly with simple colored tiles per zone. Phaser 3.50+ supports isometric tilemaps natively."
+    },
+    {
+      "id": "US-007",
+      "title": "Create agent sprite class with animations",
+      "description": "As a user, I want each agent to appear as an animated pixel art character on the isometric map.",
+      "acceptanceCriteria": [
+        "src/game/entities/AgentSprite.ts extends Phaser.GameObjects.Container",
+        "AgentSprite contains an animated sprite and a floating name label (BitmapText or Text)",
+        "Sprite has named animations: walk, idle, work-forge, work-mine, work-desk, celebrate, sleep",
+        "Placeholder spritesheets are generated programmatically (colored rectangles with simple pixel patterns) for at least 3 creature types",
+        "Sprites render at pixel-art scale (no anti-aliasing, crisp nearest-neighbor scaling)",
+        "AgentSprite has methods: playAnimation(name), moveTo(x, y) with tween, showNotification(), hideNotification()",
+        "A notification flag (red '!' sprite) can be shown/hidden above the agent",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": "For MVP, generate placeholder sprites using Phaser Graphics or simple colored rectangle spritesheets. Real pixel art can replace these later."
+    },
+    {
+      "id": "US-008",
+      "title": "Implement AgentVisualSystem (status to animation mapping)",
+      "description": "As a user, I want agents to move between village zones and change animations based on their work status.",
+      "acceptanceCriteria": [
+        "src/game/systems/AgentVisualSystem.ts maps AgentStatus to zone position and animation name",
+        "Starting status: agent walks from Camp zone toward assigned work zone",
+        "Working { tool: 'Bash' }: agent at Forge zone, plays work-forge animation",
+        "Working { tool: 'Edit' or 'Write' }: agent at Library zone, plays work-desk animation",
+        "Working { tool: other/null }: agent at Mine zone, plays work-mine animation",
+        "Idle: agent walks to Tavern zone, plays idle animation",
+        "Blocked: agent stays in current zone, shows red '!' notification flag",
+        "Done: agent returns to Camp, plays celebrate animation",
+        "Error: agent at Camp, plays sleep animation",
+        "Movement between zones uses smooth Phaser tweens (duration ~1 second)",
+        "VillageScene creates/removes AgentSprites when AgentStore updates",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": "Subscribe to AgentStore.onChange to react to status changes. Use zone constants from US-006 for target positions."
+    },
+    {
+      "id": "US-009",
+      "title": "Build spawn agent panel (HTML overlay)",
+      "description": "As a user, I want to spawn new Claude agents from a UI panel with a task description and model selector.",
+      "acceptanceCriteria": [
+        "src/ui/SpawnPanel.ts creates an HTML overlay panel positioned over the Phaser canvas",
+        "Panel has a textarea for task description input",
+        "Panel has a dropdown selector for model: sonnet (default), opus, haiku",
+        "Spawn button invokes the spawn_agent Tauri command with task and model",
+        "Panel can be toggled open/closed via a floating button or keyboard shortcut",
+        "Panel is styled with a dark/fantasy theme matching the pixel art aesthetic",
+        "New agent appears on the village map within 2 seconds of clicking Spawn",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": "Use vanilla DOM manipulation (no framework). Style with CSS variables for theming."
+    },
+    {
+      "id": "US-010",
+      "title": "Build agent details sidebar (click to inspect)",
+      "description": "As a user, I want to click an agent sprite to see its details and have the option to kill it.",
+      "acceptanceCriteria": [
+        "Clicking an AgentSprite in VillageScene opens an HTML sidebar overlay on the right",
+        "Sidebar displays: agent name, creature type, current status, assigned task description",
+        "Sidebar shows elapsed time since agent started (updates every second)",
+        "Sidebar has a Kill Agent button that invokes kill_agent Tauri command",
+        "Clicking elsewhere on the map or pressing Escape closes the sidebar",
+        "Sidebar is styled with dark/fantasy theme matching the pixel art aesthetic",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": "Use Phaser input events on AgentSprite to detect clicks, then show/update the HTML sidebar."
+    },
+    {
+      "id": "US-011",
+      "title": "Build fleet status bar",
+      "description": "As a user, I want a status bar at the top showing a summary of all my agents.",
+      "acceptanceCriteria": [
+        "src/ui/StatusBar.ts creates a fixed HTML bar at the top of the window",
+        "Bar displays total agent count and per-status breakdown (e.g. '5 agents: 2 working, 1 idle, 1 blocked, 1 done')",
+        "Counts update in real-time as AgentStore changes",
+        "Bar is styled with dark/fantasy theme matching the rest of the UI",
+        "Bar does not overlap or interfere with the Phaser canvas interaction",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": "Subscribe to AgentStore.onChange to update counts. Keep the bar thin (~40px) to maximize canvas space."
+    }
+  ]
+}

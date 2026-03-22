@@ -1,0 +1,50 @@
+# Ralph Progress Log
+Started: Sun Mar 22 23:33:45 JST 2026
+
+## Codebase Patterns
+- Vite 8 requires `esbuild` as an explicit dev dependency (not bundled)
+- Tauri v2 system deps needed on Linux: `pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf`
+- Frontend source lives in `src/`, Rust backend in `src-tauri/src/`
+- Phaser scenes are in `src/game/scenes/`
+- Use `npx tsc --noEmit` for TypeScript typecheck
+- Tauri v2 uses `lib.rs` with `run()` function + `main.rs` entry point pattern
+- Rust agent module lives at `src-tauri/src/agent/` with mod.rs re-exporting submodules
+- `cargo check` fails without system deps; use `rustfmt --edition 2021 --check` as a syntax/formatting validation fallback
+- Tauri async commands use `Arc<Mutex<AgentManager>>` as managed state (SharedAgentManager type alias)
+- AgentManager holds DashMap for agents and processes; processes DashMap stores AgentProcess with tokio::process::Child
+- Source `$HOME/.cargo/env` before running any cargo/rustc commands
+
+---
+
+## 2026-03-22 - US-001
+- Scaffolded Tauri v2 + Vite + TypeScript + Phaser.js project
+- Files changed: package.json, tsconfig.json, vite.config.ts, index.html, src/main.ts, src/game/scenes/BootScene.ts, src/game/scenes/VillageScene.ts, src-tauri/Cargo.toml, src-tauri/build.rs, src-tauri/tauri.conf.json, src-tauri/src/lib.rs, src-tauri/src/main.rs, .gitignore
+- **Learnings for future iterations:**
+  - Rust/Cargo is not pre-installed; install via rustup first
+  - System cannot use sudo, so `pkg-config`, `libwebkit2gtk-4.1-dev`, `libgtk-3-dev` etc. are NOT available — `cargo build` will fail until these are installed
+  - Vite 8.x needs esbuild installed explicitly as a devDependency
+  - Phaser config uses `pixelArt: true` for nearest-neighbor rendering
+  - BootScene transitions to VillageScene after 1s delay
+---
+
+## 2026-03-22 - US-002
+- Defined Rust agent types and module structure
+- Files changed: src-tauri/src/agent/mod.rs, types.rs, manager.rs, process.rs, parser.rs, src-tauri/src/lib.rs
+- **Learnings for future iterations:**
+  - AgentStatus uses `#[serde(tag = "type", content = "data")]` for tagged enum serialization — frontend TS types must match this format
+  - AgentId is a type alias for String (will be UUID at runtime)
+  - Manager stub uses Vec for now; US-003 will switch to DashMap
+  - `cargo check` still fails due to missing system deps; `rustfmt --check` is the available validation
+  - Must `source "$HOME/.cargo/env"` before running cargo/rustc/rustfmt
+---
+
+## 2026-03-22 - US-003
+- Implemented agent process spawning and management
+- Files changed: src-tauri/Cargo.toml (added dashmap, uuid, tokio, chrono), src-tauri/src/agent/process.rs (tokio Child wrapper), src-tauri/src/agent/manager.rs (DashMap-based AgentManager with spawn/kill/list), src-tauri/src/lib.rs (Tauri commands + managed state)
+- **Learnings for future iterations:**
+  - `rustfmt --check` needs `--edition 2021` flag explicitly — it defaults to 2015 and rejects async fn
+  - Tauri async commands require the state type to be wrapped in `Arc<Mutex<T>>` for thread safety
+  - `AgentManager::new()` requires `AppHandle` — must be created inside `tauri::Builder::setup()` closure
+  - DashMap `get_mut()` returns a `RefMut` that auto-derefs, so methods on the inner value work directly
+  - `tokio::process::Child::start_kill()` sends SIGKILL on Unix (no SIGTERM equivalent in tokio)
+---

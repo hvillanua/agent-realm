@@ -131,8 +131,8 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 7,
-      "passes": false,
-      "notes": "For MVP, generate placeholder sprites using Phaser Graphics or simple colored rectangle spritesheets. Real pixel art can replace these later."
+      "passes": true,
+      "notes": "Programmatic 16x16 spritesheets for 3 creature types (knight, mage, goblin). 7 animations with 2-frame loops. AgentSprite extends Container with walkTo() (renamed from moveTo to avoid Phaser Container conflict), playAnimation(), showNotification(), hideNotification(). Pixel-art scale 2x with nearest-neighbor."
     },
     {
       "id": "US-008",

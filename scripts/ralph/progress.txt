@@ -21,6 +21,10 @@ Started: Sun Mar 22 23:33:45 JST 2026
 - Zone positions exported from `src/game/zones.ts` as ZONE_FORGE, ZONE_MINE, ZONE_LIBRARY, ZONE_TAVERN, ZONE_CAMP
 - Use `isoToScreen(col, row)` from `src/game/zones.ts` to convert tile coords to pixel coords
 - `getZoneAt(col, row)` returns zone name or null for a given tile coordinate
+- AgentSprite lives at `src/game/entities/AgentSprite.ts` — extends `Phaser.GameObjects.Container`
+- Call `generateCreatureTextures(scene)` and `createCreatureAnimations(scene)` in scene's `create()` before instantiating AgentSprites
+- `walkTo()` not `moveTo()` — Phaser Container already has a `moveTo` method for child ordering
+- 3 creature types: "knight", "mage", "goblin" — use `CREATURE_TYPES` array for random assignment
 
 ---
 
@@ -91,5 +95,18 @@ Started: Sun Mar 22 23:33:45 JST 2026
   - Depth sorting uses Y coordinate: `sprite.setDepth(y)` ensures correct overlap
   - Camera drag-to-pan uses pointer events; scroll-to-zoom uses wheel event with Clamp(0.5, 3)
   - Building markers are placed at zone centers with labels — depth set to `y + 1` to render above ground tiles
+  - Manual browser verification needed (no browser testing tools available)
+---
+
+## 2026-03-22 - US-007
+- Created AgentSprite class extending Phaser.GameObjects.Container with animated sprite, name label, and notification flag
+- Generated programmatic 16x16 pixel spritesheets for 3 creature types (knight, mage, goblin) with 7 animations each (walk, idle, work-forge, work-mine, work-desk, celebrate, sleep)
+- Files changed: src/game/entities/AgentSprite.ts (new)
+- **Learnings for future iterations:**
+  - Phaser `Container.moveTo()` is already defined (reorders children) — use `walkTo()` instead for agent movement
+  - `generateCreatureTextures(scene)` and `createCreatureAnimations(scene)` must be called in the scene's `create()` method before instantiating any AgentSprite
+  - Spritesheet textures are keyed as `{creature}_{anim}` (e.g., "knight_walk") — animations use same key
+  - AgentSprite depth is set to `y + 100` to render above tiles (tiles use raw y for depth)
+  - Container `setSize()` + `setInteractive()` enables click detection on the whole sprite area
   - Manual browser verification needed (no browser testing tools available)
 ---

@@ -10,6 +10,12 @@ import {
   isoToScreen,
   getZoneAt,
 } from "../zones";
+import {
+  generateCreatureTextures,
+  createCreatureAnimations,
+} from "../entities/AgentSprite";
+import { AgentVisualSystem } from "../systems/AgentVisualSystem";
+import { agentStore } from "../../store/AgentStore";
 
 /** Building marker colors (slightly lighter than zone ground). */
 const BUILDING_COLORS: Record<string, number> = {
@@ -31,6 +37,8 @@ const BUILDING_LABELS: Record<string, string> = {
 
 export class VillageScene extends Phaser.Scene {
   private dragStart: { x: number; y: number } | null = null;
+  private visualSystem!: AgentVisualSystem;
+  private storeUnsubscribe: (() => void) | null = null;
 
   constructor() {
     super({ key: "VillageScene" });
@@ -41,6 +49,35 @@ export class VillageScene extends Phaser.Scene {
     this.createTilemap();
     this.createBuildingMarkers();
     this.setupCamera();
+
+    // Set up agent sprite system
+    generateCreatureTextures(this);
+    createCreatureAnimations(this);
+    this.visualSystem = new AgentVisualSystem(this);
+
+    // Subscribe to agent store updates
+    this.storeUnsubscribe = agentStore.onChange((agents) => {
+      this.visualSystem.sync(agents);
+    });
+
+    // Initial sync with any existing agents
+    const allAgents = agentStore.getAll();
+    if (allAgents.length > 0) {
+      const agentMap = new Map(allAgents.map((a) => [a.id, a]));
+      this.visualSystem.sync(agentMap);
+    }
+  }
+
+  /** Get the visual system for external access (e.g., click handling). */
+  getVisualSystem(): AgentVisualSystem {
+    return this.visualSystem;
+  }
+
+  shutdown(): void {
+    if (this.storeUnsubscribe) {
+      this.storeUnsubscribe();
+      this.storeUnsubscribe = null;
+    }
   }
 
   /** Generate tile textures programmatically using Phaser Graphics. */

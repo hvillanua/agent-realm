@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nicokosi/tauri-v2-schema/refs/heads/main/tauri.conf.json",
+  "productName": "Agent Realm",
+  "version": "0.1.0",
+  "identifier": "com.agent-realm.app",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Agent Realm",
+        "width": 800,
+        "height": 600,
+        "resizable": true
+      }
+    ]
+  }
+}

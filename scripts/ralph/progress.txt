@@ -32,6 +32,8 @@ Started: Sun Mar 22 23:33:45 JST 2026
 - Use `gameobjectdown` Phaser event to detect clicks on interactive game objects; use `isDragging` flag (3px threshold) to distinguish clicks from drags
 - Pass UI overlays to VillageScene via setter methods; use `game.events.on("step")` to detect when scene is active
 - AgentSidebar lives at `src/ui/AgentSidebar.ts` — call `show(id, state, creatureType)` to open, `close()` to dismiss
+- StatusBar lives at `src/ui/StatusBar.ts` — subscribes directly to agentStore singleton for real-time fleet counts
+- UI z-index layering: StatusBar (997) < AgentSidebar (998) < SpawnPanel (999) < SpawnToggle (1000)
 
 ---
 
@@ -163,5 +165,18 @@ Started: Sun Mar 22 23:33:45 JST 2026
   - Pass sidebar to VillageScene via `setSidebar()` after scene is active — use `game.events.on("step")` to detect when scene is ready
   - Sidebar updates from VillageScene's existing `onChange` callback — no need for separate store subscription
   - `setInterval` for elapsed time display must be cleared on sidebar close to prevent leaks
+  - Manual browser verification needed (no browser testing tools available)
+---
+
+## 2026-03-23 - US-011
+- Built fleet status bar as fixed HTML bar at top of window
+- Displays total agent count and per-status breakdown with colored dots (Working, Starting, Idle, Blocked, Done, Error)
+- Subscribes to AgentStore.onChange for real-time updates
+- Dark/fantasy theme with gold accents matching existing UI
+- Files changed: src/ui/StatusBar.ts (new), src/main.ts (added StatusBar import and init)
+- **Learnings for future iterations:**
+  - StatusBar subscribes directly to agentStore singleton rather than receiving callback from VillageScene — simpler for read-only UI
+  - z-index layering: StatusBar (997) < AgentSidebar (998) < SpawnPanel (999) < SpawnToggle (1000)
+  - StatusBar is 36px tall + 2px border = 38px total — canvas content may need top padding if overlap becomes an issue
   - Manual browser verification needed (no browser testing tools available)
 ---

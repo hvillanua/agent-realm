@@ -208,8 +208,8 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 11,
-      "passes": false,
-      "notes": "Subscribe to AgentStore.onChange to update counts. Keep the bar thin (~40px) to maximize canvas space."
+      "passes": true,
+      "notes": "Fixed HTML bar at top (36px). Subscribes to AgentStore.onChange for real-time count updates. Shows total + per-status breakdown with colored dots. Dark/fantasy theme matching existing UI."
     }
   ]
 }

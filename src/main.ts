@@ -3,6 +3,7 @@ import { BootScene } from "./game/scenes/BootScene";
 import { VillageScene } from "./game/scenes/VillageScene";
 import { initAgentEvents } from "./store/events";
 import { SpawnPanel } from "./ui/SpawnPanel";
+import { AgentSidebar } from "./ui/AgentSidebar";
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -14,12 +15,22 @@ const config: Phaser.Types.Core.GameConfig = {
   scene: [BootScene, VillageScene],
 };
 
-new Phaser.Game(config);
+const game = new Phaser.Game(config);
 
 // Initialize Tauri event listeners for agent state management
 initAgentEvents().catch((err) => {
   console.error("Failed to initialize agent events:", err);
 });
 
-// Initialize spawn panel UI overlay
+// Initialize UI overlays
 new SpawnPanel();
+const agentSidebar = new AgentSidebar();
+
+// Pass sidebar to VillageScene once it's ready
+game.events.on("step", () => {
+  const villageScene = game.scene.getScene("VillageScene") as VillageScene;
+  if (villageScene && villageScene.scene.isActive()) {
+    villageScene.setSidebar(agentSidebar);
+    game.events.off("step");
+  }
+});

@@ -13,9 +13,11 @@ import {
 import {
   generateCreatureTextures,
   createCreatureAnimations,
+  AgentSprite,
 } from "../entities/AgentSprite";
 import { AgentVisualSystem } from "../systems/AgentVisualSystem";
 import { agentStore } from "../../store/AgentStore";
+import { AgentSidebar } from "../../ui/AgentSidebar";
 
 /** Building marker colors (slightly lighter than zone ground). */
 const BUILDING_COLORS: Record<string, number> = {
@@ -39,6 +41,8 @@ export class VillageScene extends Phaser.Scene {
   private dragStart: { x: number; y: number } | null = null;
   private visualSystem!: AgentVisualSystem;
   private storeUnsubscribe: (() => void) | null = null;
+  private sidebar: AgentSidebar | null = null;
+  private isDragging = false;
 
   constructor() {
     super({ key: "VillageScene" });
@@ -58,6 +62,18 @@ export class VillageScene extends Phaser.Scene {
     // Subscribe to agent store updates
     this.storeUnsubscribe = agentStore.onChange((agents) => {
       this.visualSystem.sync(agents);
+      // Update sidebar if it's showing an agent
+      if (this.sidebar && this.sidebar.isOpen()) {
+        const agentId = this.sidebar.getAgentId();
+        if (agentId) {
+          const state = agents.get(agentId);
+          if (state) {
+            this.sidebar.updateAgent(agentId, state);
+          } else {
+            this.sidebar.removeAgent(agentId);
+          }
+        }
+      }
     });
 
     // Initial sync with any existing agents
@@ -66,11 +82,53 @@ export class VillageScene extends Phaser.Scene {
       const agentMap = new Map(allAgents.map((a) => [a.id, a]));
       this.visualSystem.sync(agentMap);
     }
+
+    // Click-to-inspect: detect clicks on agent sprites vs background
+    this.input.on(
+      "gameobjectdown",
+      (_pointer: Phaser.Input.Pointer, gameObject: Phaser.GameObjects.GameObject) => {
+        if (!this.sidebar) return;
+        if (gameObject instanceof AgentSprite) {
+          // Find the agent ID for this sprite
+          for (const [id, sprite] of this.visualSystem.getAllSprites()) {
+            if (sprite === gameObject) {
+              const state = agentStore.get(id);
+              if (state) {
+                this.sidebar.show(id, state, sprite.getCreatureType());
+              }
+              break;
+            }
+          }
+        }
+      },
+    );
+
+    // Close sidebar when clicking on empty map area (not dragging)
+    this.input.on(
+      "pointerup",
+      (_pointer: Phaser.Input.Pointer, currentlyOver: Phaser.GameObjects.GameObject[]) => {
+        if (!this.sidebar || !this.sidebar.isOpen()) return;
+        // Only close if it was a click (not a drag) and not on an AgentSprite
+        if (!this.isDragging) {
+          const clickedAgent = currentlyOver.some(
+            (obj) => obj instanceof AgentSprite,
+          );
+          if (!clickedAgent) {
+            this.sidebar.close();
+          }
+        }
+      },
+    );
   }
 
   /** Get the visual system for external access (e.g., click handling). */
   getVisualSystem(): AgentVisualSystem {
     return this.visualSystem;
+  }
+
+  /** Set the sidebar for agent click-to-inspect. */
+  setSidebar(sidebar: AgentSidebar): void {
+    this.sidebar = sidebar;
   }
 
   shutdown(): void {
@@ -241,12 +299,16 @@ export class VillageScene extends Phaser.Scene {
     // Drag-to-pan
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       this.dragStart = { x: pointer.x, y: pointer.y };
+      this.isDragging = false;
     });
 
     this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
       if (!pointer.isDown || !this.dragStart) return;
       const dx = pointer.x - this.dragStart.x;
       const dy = pointer.y - this.dragStart.y;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        this.isDragging = true;
+      }
       cam.scrollX -= dx / cam.zoom;
       cam.scrollY -= dy / cam.zoom;
       this.dragStart = { x: pointer.x, y: pointer.y };

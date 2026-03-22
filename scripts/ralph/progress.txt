@@ -29,6 +29,9 @@ Started: Sun Mar 22 23:33:45 JST 2026
 - 3 creature types: "knight", "mage", "goblin" — use `CREATURE_TYPES` array for random assignment
 - UI overlay panels live in `src/ui/` — use vanilla DOM, append to `document.body`, call `stopPropagation()` on pointer/wheel events
 - Dark/fantasy theme: gold `#c9a84c`, dark purple `#2a1f3d`, dark bg `#1a1a2e`, muted text `#e0d8c8`, font `monospace`
+- Use `gameobjectdown` Phaser event to detect clicks on interactive game objects; use `isDragging` flag (3px threshold) to distinguish clicks from drags
+- Pass UI overlays to VillageScene via setter methods; use `game.events.on("step")` to detect when scene is active
+- AgentSidebar lives at `src/ui/AgentSidebar.ts` — call `show(id, state, creatureType)` to open, `close()` to dismiss
 
 ---
 
@@ -142,5 +145,23 @@ Started: Sun Mar 22 23:33:45 JST 2026
   - Check `e.target.tagName` before handling keyboard shortcuts to avoid conflicts when typing in inputs
   - `invoke("spawn_agent", { request })` — Tauri commands expect named args matching the Rust function parameter names
   - HTML overlays are created via vanilla DOM manipulation and appended to `document.body` alongside the game container
+  - Manual browser verification needed (no browser testing tools available)
+---
+
+## 2026-03-23 - US-010
+- Built agent details sidebar as HTML overlay on the right side of the screen
+- Click an AgentSprite to open sidebar showing: name, creature type, status (color-coded), elapsed time (live-updating), task description, and Kill Agent button
+- Kill button invokes `kill_agent` Tauri command and closes sidebar
+- Clicking elsewhere on the map (non-drag) or pressing Escape closes sidebar
+- Sidebar updates live when AgentStore changes (status, removal)
+- Dark/fantasy theme matching existing UI panels
+- Files changed: src/ui/AgentSidebar.ts (new), src/game/scenes/VillageScene.ts (updated), src/main.ts (updated)
+- **Learnings for future iterations:**
+  - Use `gameobjectdown` Phaser event to detect clicks on specific interactive game objects (e.g., AgentSprites)
+  - Track `isDragging` flag to distinguish clicks from drag-to-pan — use a small threshold (3px) before setting isDragging=true
+  - `pointerup` callback receives `currentlyOver` array — use it to check if pointer is over a specific game object type
+  - Pass sidebar to VillageScene via `setSidebar()` after scene is active — use `game.events.on("step")` to detect when scene is ready
+  - Sidebar updates from VillageScene's existing `onChange` callback — no need for separate store subscription
+  - `setInterval` for elapsed time display must be cleared on sidebar close to prevent leaks
   - Manual browser verification needed (no browser testing tools available)
 ---

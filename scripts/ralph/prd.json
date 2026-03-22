@@ -191,8 +191,8 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 10,
-      "passes": false,
-      "notes": "Use Phaser input events on AgentSprite to detect clicks, then show/update the HTML sidebar."
+      "passes": true,
+      "notes": "HTML sidebar overlay on right side. Click AgentSprite to open, Escape or click elsewhere to close. Shows name, creature type, status (color-coded), elapsed time (live), task text, and Kill button. Sidebar updates live via AgentStore subscription. isDragging flag prevents close on camera pan."
     },
     {
       "id": "US-011",

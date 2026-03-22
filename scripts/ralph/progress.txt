@@ -13,6 +13,9 @@ Started: Sun Mar 22 23:33:45 JST 2026
 - Tauri async commands use `Arc<Mutex<AgentManager>>` as managed state (SharedAgentManager type alias)
 - AgentManager holds DashMap for agents and processes; processes DashMap stores AgentProcess with tokio::process::Child
 - Source `$HOME/.cargo/env` before running any cargo/rustc commands
+- Tauri v2 event emission uses `tauri::Emitter` trait — must `use tauri::Emitter` explicitly
+- Parser uses `ParsedEvent` enum → `event_to_status()` maps to `AgentStatus`; stdout reading is in a per-agent tokio::spawn task
+- Tokio `time` feature needed for `tokio::time::timeout` in stdout reader
 
 ---
 
@@ -47,4 +50,15 @@ Started: Sun Mar 22 23:33:45 JST 2026
   - `AgentManager::new()` requires `AppHandle` — must be created inside `tauri::Builder::setup()` closure
   - DashMap `get_mut()` returns a `RefMut` that auto-derefs, so methods on the inner value work directly
   - `tokio::process::Child::start_kill()` sends SIGKILL on Unix (no SIGTERM equivalent in tokio)
+---
+
+## 2026-03-22 - US-004
+- Implemented stream-json parser and status events
+- Files changed: src-tauri/src/agent/parser.rs (full NDJSON parser with ParsedEvent enum), src-tauri/src/agent/types.rs (added AgentStatusEvent), src-tauri/src/agent/manager.rs (stdout reader task with silence timeout, event emission), src-tauri/Cargo.toml (added tokio time feature)
+- **Learnings for future iterations:**
+  - Tauri v2 requires `use tauri::Emitter` to access `app.emit()` — it's a trait, not inherent
+  - `child.stdout.take()` must happen via `processes.get_mut()` after inserting, since `AgentProcess::new` takes ownership of `Child`
+  - `tokio::time::timeout` wrapping `lines.next_line()` works well for silence detection
+  - `rustfmt` is strict about multi-line format! macros — keep short format strings on one line
+  - Parser matches on `value["type"]` field: "message_start" → Working, "content_block_start" with tool_use → ToolUse
 ---

@@ -77,8 +77,8 @@
         "Typecheck passes"
       ],
       "priority": 4,
-      "passes": false,
-      "notes": "Parse each line as serde_json::Value, match on 'type' field. The stream-json format outputs one JSON object per line."
+      "passes": true,
+      "notes": "Parser returns ParsedEvent enum (Working, ToolUse, Ignored). BufReader reads stdout lines with 30s silence timeout. Status changes emitted via app.emit('agent:status'). Tokio time feature added for timeout."
     },
     {
       "id": "US-005",

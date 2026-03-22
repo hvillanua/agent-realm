@@ -21,6 +21,8 @@ Started: Sun Mar 22 23:33:45 JST 2026
 - Zone positions exported from `src/game/zones.ts` as ZONE_FORGE, ZONE_MINE, ZONE_LIBRARY, ZONE_TAVERN, ZONE_CAMP
 - Use `isoToScreen(col, row)` from `src/game/zones.ts` to convert tile coords to pixel coords
 - `getZoneAt(col, row)` returns zone name or null for a given tile coordinate
+- AgentVisualSystem lives at `src/game/systems/AgentVisualSystem.ts` — call `sync(agentMap)` to update all sprites
+- VillageScene exposes `getVisualSystem()` for external sprite access (e.g., click handling in US-010)
 - AgentSprite lives at `src/game/entities/AgentSprite.ts` — extends `Phaser.GameObjects.Container`
 - Call `generateCreatureTextures(scene)` and `createCreatureAnimations(scene)` in scene's `create()` before instantiating AgentSprites
 - `walkTo()` not `moveTo()` — Phaser Container already has a `moveTo` method for child ordering
@@ -108,5 +110,19 @@ Started: Sun Mar 22 23:33:45 JST 2026
   - Spritesheet textures are keyed as `{creature}_{anim}` (e.g., "knight_walk") — animations use same key
   - AgentSprite depth is set to `y + 100` to render above tiles (tiles use raw y for depth)
   - Container `setSize()` + `setInteractive()` enables click detection on the whole sprite area
+  - Manual browser verification needed (no browser testing tools available)
+---
+
+## 2026-03-22 - US-008
+- Implemented AgentVisualSystem mapping agent status to zone positions, animations, and notifications
+- VillageScene now creates creature textures/animations and subscribes to AgentStore for live sprite sync
+- Files changed: src/game/systems/AgentVisualSystem.ts (new), src/game/scenes/VillageScene.ts (updated)
+- **Learnings for future iterations:**
+  - `statusToZoneAndAnim()` maps each AgentStatus variant to a target zone + animation + notify flag
+  - Blocked agents stay in their last known zone (tracked via `lastZone` map) — all other statuses update the zone
+  - Creature type is deterministic from agent ID (hash-based) so it's consistent across re-renders
+  - When agent needs to move zones, `walkTo()` fires first, then a delayed call plays the target animation after arrival
+  - VillageScene.shutdown() unsubscribes from the store to prevent leaks
+  - `getVisualSystem()` on VillageScene provides access for future UI interactions (click to inspect, etc.)
   - Manual browser verification needed (no browser testing tools available)
 ---

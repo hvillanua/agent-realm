@@ -154,8 +154,8 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 8,
-      "passes": false,
-      "notes": "Subscribe to AgentStore.onChange to react to status changes. Use zone constants from US-006 for target positions."
+      "passes": true,
+      "notes": "AgentVisualSystem maps status→zone+animation. VillageScene subscribes to AgentStore.onChange and syncs sprites. Blocked agents stay in last known zone. Creature type derived deterministically from agent ID."
     },
     {
       "id": "US-009",

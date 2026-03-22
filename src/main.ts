@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { BootScene } from "./game/scenes/BootScene";
 import { VillageScene } from "./game/scenes/VillageScene";
+import { initAgentEvents } from "./store/events";
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -13,3 +14,8 @@ const config: Phaser.Types.Core.GameConfig = {
 };
 
 new Phaser.Game(config);
+
+// Initialize Tauri event listeners for agent state management
+initAgentEvents().catch((err) => {
+  console.error("Failed to initialize agent events:", err);
+});

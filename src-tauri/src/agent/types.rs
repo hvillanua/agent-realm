@@ -33,3 +33,13 @@ pub struct SpawnRequest {
     pub model: Option<String>,
     pub max_turns: Option<u32>,
 }
+
+/// Event payload emitted to the frontend when an agent's status changes.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct AgentStatusEvent {
+    pub id: AgentId,
+    pub status: AgentStatus,
+    pub task: String,
+    pub name: String,
+    pub started_at: String,
+}

@@ -1,12 +1,18 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use dashmap::DashMap;
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
+use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Command;
 use uuid::Uuid;
 
+use super::parser::{event_to_status, parse_line};
 use super::process::AgentProcess;
-use super::types::{AgentId, AgentState, AgentStatus, SpawnRequest};
+use super::types::{AgentId, AgentState, AgentStatus, AgentStatusEvent, SpawnRequest};
+
+/// Default silence timeout in seconds before an agent is considered blocked.
+const SILENCE_TIMEOUT_SECS: u64 = 30;
 
 /// Manages the lifecycle of all spawned agents.
 pub struct AgentManager {
@@ -74,6 +80,20 @@ impl AgentManager {
         self.agents.insert(id.clone(), state.clone());
         self.processes.insert(id.clone(), process);
 
+        // Take stdout from the child process for the reader task
+        if let Some(mut process_ref) = self.processes.get_mut(&id) {
+            if let Some(stdout) = process_ref.child.stdout.take() {
+                let agents = Arc::clone(&self.agents);
+                let processes = Arc::clone(&self.processes);
+                let app_handle = self.app_handle.clone();
+                let agent_id = id.clone();
+
+                tokio::spawn(async move {
+                    read_agent_stdout(agent_id, stdout, agents, processes, app_handle).await;
+                });
+            }
+        }
+
         Ok(state)
     }
 
@@ -96,6 +116,7 @@ impl AgentManager {
             agent.status = AgentStatus::Done {
                 summary: "Killed by user".to_string(),
             };
+            emit_status_event(&self.app_handle, &agent);
         }
 
         Ok(())
@@ -117,5 +138,105 @@ impl AgentManager {
     /// Get a reference to the processes DashMap.
     pub fn processes(&self) -> &Arc<DashMap<AgentId, AgentProcess>> {
         &self.processes
+    }
+}
+
+/// Emit an agent:status event to the frontend.
+fn emit_status_event(app_handle: &AppHandle, agent: &AgentState) {
+    let event = AgentStatusEvent {
+        id: agent.id.clone(),
+        status: agent.status.clone(),
+        task: agent.task.clone(),
+        name: agent.name.clone(),
+        started_at: agent.started_at.clone(),
+    };
+    let _ = app_handle.emit("agent:status", event);
+}
+
+/// Background task that reads stdout from an agent process, parses NDJSON lines,
+/// updates agent status, and emits events to the frontend.
+async fn read_agent_stdout(
+    agent_id: AgentId,
+    stdout: tokio::process::ChildStdout,
+    agents: Arc<DashMap<AgentId, AgentState>>,
+    processes: Arc<DashMap<AgentId, AgentProcess>>,
+    app_handle: AppHandle,
+) {
+    let reader = BufReader::new(stdout);
+    let mut lines = reader.lines();
+    let timeout_duration = Duration::from_secs(SILENCE_TIMEOUT_SECS);
+
+    loop {
+        let line_result = tokio::time::timeout(timeout_duration, lines.next_line()).await;
+
+        match line_result {
+            // Timeout — no output for SILENCE_TIMEOUT_SECS
+            Err(_) => {
+                if let Some(mut agent) = agents.get_mut(&agent_id) {
+                    // Only transition to Blocked if currently Working
+                    if matches!(agent.status, AgentStatus::Working { .. }) {
+                        agent.status = AgentStatus::Blocked {
+                            reason: format!("No output for {}s", SILENCE_TIMEOUT_SECS),
+                        };
+                        emit_status_event(&app_handle, &agent);
+                    }
+                }
+            }
+            // Got a line result (could be Ok(Some(line)), Ok(None) for EOF, or Err)
+            Ok(Ok(Some(line))) => {
+                let event = parse_line(&line);
+                if let Some(new_status) = event_to_status(&event) {
+                    if let Some(mut agent) = agents.get_mut(&agent_id) {
+                        agent.status = new_status;
+                        emit_status_event(&app_handle, &agent);
+                    }
+                }
+            }
+            // EOF — process stdout closed
+            Ok(Ok(None)) => {
+                // Check exit code
+                let exit_code = if let Some(mut process) = processes.get_mut(&agent_id) {
+                    process.child.try_wait().ok().flatten().map(|s| s.code())
+                } else {
+                    None
+                };
+
+                // Clean up process entry
+                processes.remove(&agent_id);
+
+                if let Some(mut agent) = agents.get_mut(&agent_id) {
+                    match exit_code {
+                        Some(Some(0)) => {
+                            agent.status = AgentStatus::Done {
+                                summary: "Completed successfully".to_string(),
+                            };
+                        }
+                        Some(Some(code)) => {
+                            agent.status = AgentStatus::Error {
+                                message: format!("Exited with code {}", code),
+                            };
+                        }
+                        _ => {
+                            agent.status = AgentStatus::Done {
+                                summary: "Process ended".to_string(),
+                            };
+                        }
+                    }
+                    emit_status_event(&app_handle, &agent);
+                }
+                break;
+            }
+            // IO error reading stdout
+            Ok(Err(e)) => {
+                processes.remove(&agent_id);
+                if let Some(mut agent) = agents.get_mut(&agent_id) {
+                    agent.status = AgentStatus::Error {
+                        message: format!("IO error: {}", e),
+                    };
+                    emit_status_event(&app_handle, &agent);
+                }
+                break;
+            }
+        }
     }
 }

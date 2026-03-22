@@ -93,8 +93,8 @@
         "Typecheck passes"
       ],
       "priority": 5,
-      "passes": false,
-      "notes": "Use @tauri-apps/api/event for listen() and @tauri-apps/api/core for invoke()."
+      "passes": true,
+      "notes": "Use @tauri-apps/api/event for listen() and @tauri-apps/api/core for invoke(). AgentStatus uses tagged union format matching Rust serde(tag=\"type\", content=\"data\")."
     },
     {
       "id": "US-006",

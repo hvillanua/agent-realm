@@ -16,6 +16,8 @@ Started: Sun Mar 22 23:33:45 JST 2026
 - Tauri v2 event emission uses `tauri::Emitter` trait — must `use tauri::Emitter` explicitly
 - Parser uses `ParsedEvent` enum → `event_to_status()` maps to `AgentStatus`; stdout reading is in a per-agent tokio::spawn task
 - Tokio `time` feature needed for `tokio::time::timeout` in stdout reader
+- Frontend TS types are in `src/types/agent.ts`; AgentStore singleton in `src/store/AgentStore.ts`
+- Import `agentStore` from `src/store/AgentStore` and call `onChange()` to react to agent state changes
 
 ---
 
@@ -61,4 +63,16 @@ Started: Sun Mar 22 23:33:45 JST 2026
   - `tokio::time::timeout` wrapping `lines.next_line()` works well for silence detection
   - `rustfmt` is strict about multi-line format! macros — keep short format strings on one line
   - Parser matches on `value["type"]` field: "message_start" → Working, "content_block_start" with tool_use → ToolUse
+---
+
+## 2026-03-22 - US-005
+- Defined TypeScript agent types matching Rust backend, reactive AgentStore, and Tauri event listeners
+- Files changed: src/types/agent.ts, src/store/AgentStore.ts, src/store/events.ts, src/main.ts
+- **Learnings for future iterations:**
+  - AgentStatus TS type uses discriminated union with `{ type: "X"; data: {...} }` matching Rust `#[serde(tag = "type", content = "data")]`
+  - Variants without data (Starting, Idle) have no `data` field; variants with data (Working, Blocked, Done, Error) have a `data` object
+  - `@tauri-apps/api/event` provides `listen()`, `@tauri-apps/api/core` provides `invoke()`
+  - AgentStore is a singleton (`agentStore`) — import from `src/store/AgentStore.ts`
+  - `initAgentEvents()` must be called at app startup to restore existing agents and subscribe to events
+  - Store's `onChange()` returns an unsubscribe function for cleanup
 ---

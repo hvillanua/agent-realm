@@ -29,7 +29,7 @@
         "Typecheck passes"
       ],
       "priority": 2,
-      "passes": false,
+      "passes": true,
       "notes": "Single large spritesheet containing all HoMM3 adventure map hero types in columns with animation frames in rows."
     },
     {

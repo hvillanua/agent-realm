@@ -194,3 +194,13 @@ Started: Mon Mar 23 23:41:42 JST 2026
   - The main branch only has the initial commit; project files are on ralph/agent-realm branch
   - Created ralph/homm3-sprites from main and cherry-picked all project files from ralph/agent-realm
 ---
+
+## 2026-03-23 - US-002
+- Copied HoMM3 hero adventure map spritesheet to public/assets/heroes/hero-spritesheet.png
+- Verified: 4320x1350 RGBA PNG (confirmed via `file` command)
+- Files changed: public/assets/heroes/hero-spritesheet.png (new)
+- **Learnings for future iterations:**
+  - Source hero spritesheet at `/mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Heroes - Heroes Adventure.png`
+  - Spritesheet is 4320x1350 with heroes in columns and animation frames in rows
+  - `file` command is sufficient to verify PNG dimensions/format when PIL/ImageMagick aren't available
+---

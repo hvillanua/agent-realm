@@ -5,6 +5,7 @@ import {
   HERO_COLUMN,
   heroFrameIndex,
 } from "../scenes/BootScene";
+import { StateOverlay, OverlayType } from "./StateOverlay";
 
 /** Available creature types for agent sprites. */
 export type CreatureType = "knight" | "mage" | "goblin";
@@ -71,6 +72,7 @@ export function createHeroAnimations(scene: Phaser.Scene): void {
 export class AgentSprite extends Phaser.GameObjects.Container {
   private sprite: Phaser.GameObjects.Sprite;
   private nameLabel: Phaser.GameObjects.Text;
+  private overlay: StateOverlay;
   private creatureType: CreatureType;
   private currentTween: Phaser.Tweens.Tween | null = null;
 
@@ -103,6 +105,11 @@ export class AgentSprite extends Phaser.GameObjects.Container {
     });
     this.nameLabel.setOrigin(0.5, 1);
     this.add(this.nameLabel);
+
+    // State overlay icon above the name label
+    const overlayY = labelY - 14;
+    this.overlay = new StateOverlay(scene, 0, overlayY);
+    this.add(this.overlay);
 
     // Enable input on the container
     const hitW = HERO_FRAME_WIDTH * DISPLAY_SCALE;
@@ -148,6 +155,11 @@ export class AgentSprite extends Phaser.GameObjects.Container {
         this.currentTween = null;
       },
     });
+  }
+
+  /** Set the state overlay icon shown above the hero. */
+  setOverlay(type: OverlayType): void {
+    this.overlay.show(type);
   }
 
   /** Get the creature type of this agent. */

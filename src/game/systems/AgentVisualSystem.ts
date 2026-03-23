@@ -6,6 +6,7 @@ import {
   CREATURE_TYPES,
   CreatureType,
 } from "../entities/AgentSprite";
+import { OverlayType } from "../entities/StateOverlay";
 import {
   ZONE_FORGE,
   ZONE_MINE,
@@ -15,39 +16,39 @@ import {
   ZonePosition,
 } from "../zones";
 
-/** Maps an AgentStatus to a target zone and animation. */
+/** Maps an AgentStatus to a target zone, animation, and overlay icon. */
 function statusToZoneAndAnim(status: AgentStatus): {
   zone: ZonePosition;
   anim: AnimationName;
-  notify: boolean;
+  overlay: OverlayType;
 } {
   switch (status.type) {
     case "Starting":
-      return { zone: ZONE_CAMP, anim: "walk", notify: false };
+      return { zone: ZONE_CAMP, anim: "walk", overlay: "none" };
 
     case "Working": {
       const tool = status.data.tool;
       if (tool === "Bash") {
-        return { zone: ZONE_FORGE, anim: "idle", notify: false };
+        return { zone: ZONE_FORGE, anim: "idle", overlay: "hammer" };
       }
       if (tool === "Edit" || tool === "Write") {
-        return { zone: ZONE_LIBRARY, anim: "idle", notify: false };
+        return { zone: ZONE_LIBRARY, anim: "idle", overlay: "quill" };
       }
-      return { zone: ZONE_MINE, anim: "idle", notify: false };
+      return { zone: ZONE_MINE, anim: "idle", overlay: "pickaxe" };
     }
 
     case "Idle":
-      return { zone: ZONE_TAVERN, anim: "idle", notify: false };
+      return { zone: ZONE_TAVERN, anim: "idle", overlay: "hourglass" };
 
     case "Blocked":
       // Stay in current zone handled by caller; default to Camp
-      return { zone: ZONE_CAMP, anim: "idle", notify: true };
+      return { zone: ZONE_CAMP, anim: "idle", overlay: "blocked" };
 
     case "Done":
-      return { zone: ZONE_CAMP, anim: "idle", notify: false };
+      return { zone: ZONE_CAMP, anim: "idle", overlay: "star" };
 
     case "Error":
-      return { zone: ZONE_CAMP, anim: "idle", notify: false };
+      return { zone: ZONE_CAMP, anim: "idle", overlay: "sleep" };
   }
 }
 
@@ -116,7 +117,7 @@ export class AgentVisualSystem {
     sprite: AgentSprite,
     status: AgentStatus,
   ): void {
-    const { zone, anim, notify } = statusToZoneAndAnim(status);
+    const { zone, anim, overlay } = statusToZoneAndAnim(status);
 
     // For Blocked, stay in the last known zone
     const targetZone = status.type === "Blocked"
@@ -131,17 +132,15 @@ export class AgentVisualSystem {
 
     if (dx > 2 || dy > 2) {
       sprite.walkTo(targetZone.x, targetZone.y, 1000);
-      // After arriving, play the target animation
+      // After arriving, play the target animation and show overlay
       this.scene.time.delayedCall(1050, () => {
         sprite.playAnimation(anim);
+        sprite.setOverlay(overlay);
       });
     } else {
       sprite.playAnimation(anim);
+      sprite.setOverlay(overlay);
     }
-
-    // Notification flag removed — US-009 will add state overlay icons
-    // `notify` is still computed for future use
-    void notify;
 
     // Track zone for Blocked fallback
     if (status.type !== "Blocked") {

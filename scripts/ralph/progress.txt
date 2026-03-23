@@ -41,6 +41,7 @@ Started: Mon Mar 23 23:41:42 JST 2026
 - Hero spritesheet loaded as `hero-spritesheet` key; frame data exports in BootScene.ts: `HERO_FRAME_WIDTH=96`, `HERO_FRAME_HEIGHT=75`, `HERO_COLUMN`, `heroFrameIndex()`
 - Spritesheet grid: 45 cols (hero types) × 18 rows (rows 0-7 idle, 8-15 walk, 8 directions each); frame index = row * 45 + col
 - Hero-to-creature mapping: knight=col 0 (Castle), mage=col 20 (Tower), goblin=col 37 (Stronghold)
+- StateOverlay is a child of AgentSprite container; call `sprite.setOverlay(type)` to show/hide icons; `OverlayType` from `src/game/entities/StateOverlay.ts`
 
 ---
 
@@ -295,5 +296,23 @@ Started: Mon Mar 23 23:41:42 JST 2026
   - Idle animation cycles S and SE directions for subtle bob; walk cycles S/SE/SW for movement feel
   - `showNotification()`/`hideNotification()` removed — US-009 must implement overlay system without relying on these
   - `void notify;` used to suppress unused variable warning while keeping the computation for US-009/010
+  - Manual browser verification needed (no browser testing tools available)
+---
+
+## 2026-03-24 - US-009
+- Created StateOverlay class in src/game/entities/StateOverlay.ts
+- StateOverlay renders emoji/unicode icons in a dark speech-bubble with gold border
+- Integrated as a child of AgentSprite container (moves with hero automatically)
+- Added setOverlay() method to AgentSprite for external control
+- Updated AgentVisualSystem.statusToZoneAndAnim() to return OverlayType instead of boolean notify
+- Wired overlay into applyStatus(): overlay shown after walk arrival or immediately if already at target
+- State-to-icon mapping: Working/Bash=hammer, Working/Edit,Write=quill, Working/other=pickaxe, Idle=hourglass, Blocked=exclamation, Done=star, Error=zzZ, Starting=none
+- Removed old `void notify` suppression hack from AgentVisualSystem
+- Files changed: src/game/entities/StateOverlay.ts (new), src/game/entities/AgentSprite.ts, src/game/systems/AgentVisualSystem.ts
+- **Learnings for future iterations:**
+  - StateOverlay uses Phaser Graphics for the bubble bg + Text for the icon — both are children of a Container
+  - Overlay position is relative to AgentSprite container origin (0, labelY - 14 puts it above the name label)
+  - `OverlayType` is exported from StateOverlay.ts — import it in AgentVisualSystem or anywhere overlay types are needed
+  - Phaser Text renders emoji/unicode fine in modern browsers — no need for bitmap fonts
   - Manual browser verification needed (no browser testing tools available)
 ---

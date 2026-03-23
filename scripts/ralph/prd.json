@@ -145,7 +145,7 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 9,
-      "passes": false,
+      "passes": true,
       "notes": "Can be implemented as a new StateOverlay.ts file or inline in AgentSprite.ts. The overlay replaces both the old notifyFlag AND the work-specific animations."
     },
     {

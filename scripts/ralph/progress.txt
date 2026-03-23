@@ -19,7 +19,7 @@ Started: Mon Mar 23 23:41:42 JST 2026
 - Frontend TS types are in `src/types/agent.ts`; AgentStore singleton in `src/store/AgentStore.ts`
 - Import `agentStore` from `src/store/AgentStore` and call `onChange()` to react to agent state changes
 - Zone positions exported from `src/game/zones.ts` as ZONE_FORGE, ZONE_MINE, ZONE_LIBRARY, ZONE_TAVERN, ZONE_CAMP
-- Use `isoToScreen(col, row)` from `src/game/zones.ts` to convert tile coords to pixel coords
+- Use `tileToScreen(col, row)` from `src/game/zones.ts` to convert tile coords to pixel coords (square grid: x=col*32, y=row*32)
 - `getZoneAt(col, row)` returns zone name or null for a given tile coordinate
 - AgentVisualSystem lives at `src/game/systems/AgentVisualSystem.ts` — call `sync(agentMap)` to update all sprites
 - VillageScene exposes `getVisualSystem()` for external sprite access (e.g., click handling in US-010)
@@ -203,4 +203,20 @@ Started: Mon Mar 23 23:41:42 JST 2026
   - Source hero spritesheet at `/mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Heroes - Heroes Adventure.png`
   - Spritesheet is 4320x1350 with heroes in columns and animation frames in rows
   - `file` command is sufficient to verify PNG dimensions/format when PIL/ImageMagick aren't available
+---
+
+## 2026-03-23 - US-003
+- Switched grid from isometric to square (32x32 tiles)
+- Replaced `isoToScreen()` with `tileToScreen()` (simple col*32, row*32 multiplication)
+- Set TILE_WIDTH and TILE_HEIGHT both to 32
+- Removed `ZONE_COLORS` and `GROUND_COLOR` from zones.ts (moved temporarily to VillageScene.ts until US-005 replaces with terrain PNGs)
+- Updated camera bounds for square grid: world is MAP_COLS*32 x MAP_ROWS*32
+- Camera centers on middle of square grid
+- All zone center exports auto-update via `zoneCenter()` using the new projection
+- Files changed: src/game/zones.ts, src/game/scenes/VillageScene.ts
+- **Learnings for future iterations:**
+  - ZONE_COLORS and GROUND_COLOR are now local to VillageScene.ts — US-005 should remove them when replacing with terrain PNGs
+  - Zone regions and `getZoneAt()` are unaffected since they work in tile coordinates, not pixels
+  - The `tileToScreen` function name replaces `isoToScreen` everywhere — grep for any remaining references
+  - Camera bounds for square grid are simply (0,0) to (MAP_COLS*TILE_WIDTH, MAP_ROWS*TILE_HEIGHT) with padding
 ---

@@ -46,7 +46,7 @@
         "Typecheck passes"
       ],
       "priority": 3,
-      "passes": false,
+      "passes": true,
       "notes": "This changes the foundation. isoToScreen becomes trivial multiplication. Zone regions and getZoneAt() stay the same since they use tile coordinates, not pixels."
     },
     {

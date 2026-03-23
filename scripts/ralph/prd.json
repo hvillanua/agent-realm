@@ -78,7 +78,7 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 5,
-      "passes": false,
+      "passes": true,
       "notes": "Replace VillageScene.createTilemap() internals. Keep the method but change it to use loaded terrain textures. ZONE_TERRAIN mapping constant maps zone name to terrain type string."
     },
     {

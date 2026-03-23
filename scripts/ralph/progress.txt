@@ -35,6 +35,7 @@ Started: Mon Mar 23 23:41:42 JST 2026
 - AgentSidebar lives at `src/ui/AgentSidebar.ts` — call `show(id, state, creatureType)` to open, `close()` to dismiss
 - StatusBar lives at `src/ui/StatusBar.ts` — subscribes directly to agentStore singleton for real-time fleet counts
 - UI z-index layering: StatusBar (997) < AgentSidebar (998) < SpawnPanel (999) < SpawnToggle (1000)
+- ZONE_TERRAIN in VillageScene.ts maps zone names to terrain type strings (Forge→lava, Mine→rock, Library→snow, Tavern→sand, Camp→dirt, default→grass)
 
 ---
 
@@ -233,4 +234,19 @@ Started: Mon Mar 23 23:41:42 JST 2026
   - `this.load.on("progress", callback)` provides 0-1 progress value during preload
   - Terrain texture keys are `terrain_{type}_{variant}` — use these in VillageScene's createTilemap() for US-005
   - TERRAIN_TYPES constant defined in BootScene: grass, dirt, sand, snow, lava, rock
+---
+
+## 2026-03-23 - US-005
+- Replaced procedural diamond tile rendering with HoMM3 terrain PNGs
+- Added ZONE_TERRAIN mapping: Forge=lava, Mine=rock, Library=snow, Tavern=sand, Camp=dirt, default=grass
+- Tile variant selected deterministically: (col*7 + row*13) % 8
+- Tiles use setOrigin(0, 0) for square grid alignment
+- Removed createTileTextures(), createDiamondTexture(), darkenColor(), ZONE_COLORS, GROUND_COLOR
+- Building markers simplified to colored dots (no longer depend on diamond textures) — US-006 will replace entirely
+- Files changed: src/game/scenes/VillageScene.ts
+- **Learnings for future iterations:**
+  - ZONE_TERRAIN maps zone names to terrain type strings used in texture keys
+  - Building markers now use Graphics.fillCircle instead of generated textures — simpler and independent of tile system
+  - BUILDING_COLORS and BUILDING_LABELS remain for US-006 to handle
+  - Manual browser verification needed (no browser testing tools available)
 ---

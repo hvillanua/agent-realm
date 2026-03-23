@@ -1,215 +1,185 @@
 {
   "project": "Agent Realm",
-  "branchName": "ralph/agent-realm",
-  "description": "Pixel art isometric GUI for monitoring and controlling a fleet of Claude AI agents, built with Tauri + Phaser.js",
+  "branchName": "ralph/homm3-sprites",
+  "description": "Replace procedural rendering with HoMM3 PNG sprites for terrain tiles and hero characters, switch from isometric to square grid, and add floating state overlay icons",
   "userStories": [
     {
       "id": "US-001",
-      "title": "Scaffold Tauri v2 + Vite + Phaser.js project",
-      "description": "As a developer, I want the project scaffolded with Tauri v2, Vite, TypeScript, and Phaser.js so that I have a working dev environment.",
+      "title": "Copy and organize HoMM3 terrain assets",
+      "description": "As a developer, I need the HoMM3 terrain tile PNGs organized in the project's public/assets/ directory so Vite can serve them as static files.",
       "acceptanceCriteria": [
-        "Tauri v2 app initializes with a webview rendering a Phaser.js canvas",
-        "package.json has dependencies: phaser, @tauri-apps/api, @tauri-apps/cli",
-        "Phaser game config has pixelArt: true and creates an 800x600 canvas",
-        "A BootScene exists that displays a placeholder 'Loading...' text",
-        "A VillageScene exists as an empty scene that BootScene transitions to",
-        "vite.config.ts is configured for TypeScript and Tauri",
-        "npm run dev launches the Tauri app with hot-reload for the frontend",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
+        "Directory structure exists: public/assets/terrain/{grass,dirt,sand,snow,lava,rock}/",
+        "Terrain base tiles copied from /mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Miscellaneous - Terrains/bg/ into appropriate subdirectories",
+        "File naming: each terrain type has files named 0.png through 7.png (renamed from HoMM3 originals: tgrb000-007→grass, tdtb000-007→dirt, tsab000-007→sand, tsnb000-007→snow, tvlb000-007→lava, rocktl01-08→rock)",
+        "Each terrain PNG is 32x32 pixels",
+        "Typecheck passes"
       ],
       "priority": 1,
       "passes": true,
-      "notes": "cargo build requires system deps (pkg-config, libwebkit2gtk-4.1-dev, libgtk-3-dev). TypeScript typecheck and Vite build pass."
+      "notes": "Source terrain tiles are at /mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Miscellaneous - Terrains/bg/. Naming convention: tgrb=grass, tdtb=dirt, tsab=sand, tsnb=snow, tvlb=lava, rocktl=rock."
     },
     {
       "id": "US-002",
-      "title": "Define Rust agent types and module structure",
-      "description": "As a developer, I need the Rust backend module structure and type definitions so that agent management code has a foundation.",
+      "title": "Copy HoMM3 hero spritesheet",
+      "description": "As a developer, I need the HoMM3 hero adventure map spritesheet in public/assets/heroes/ so it can be loaded by Phaser.",
       "acceptanceCriteria": [
-        "src-tauri/src/agent/mod.rs exists and re-exports submodules",
-        "src-tauri/src/agent/types.rs defines: AgentId (String/UUID), AgentStatus enum (Starting, Working { tool: Option<String> }, Idle, Blocked { reason: String }, Done { summary: String }, Error { message: String }), AgentState struct (id, name, task, status, started_at), SpawnRequest struct (task, working_dir, model, max_turns)",
-        "All types derive Clone, Serialize, Deserialize",
-        "src-tauri/src/agent/manager.rs exists with an empty AgentManager struct stub",
-        "src-tauri/src/agent/process.rs exists with an empty AgentProcess struct stub",
-        "src-tauri/src/agent/parser.rs exists with an empty parse_line function stub",
-        "main.rs imports the agent module",
-        "cargo build succeeds with no errors",
+        "Directory exists: public/assets/heroes/",
+        "Hero spritesheet copied from '/mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Heroes - Heroes Adventure.png' to public/assets/heroes/hero-spritesheet.png",
+        "File is 4320x1350 RGBA PNG",
         "Typecheck passes"
       ],
       "priority": 2,
-      "passes": true,
-      "notes": "cargo build requires system deps (pkg-config, GTK libs). Rust syntax verified via rustfmt. TypeScript typecheck passes."
+      "passes": false,
+      "notes": "Single large spritesheet containing all HoMM3 adventure map hero types in columns with animation frames in rows."
     },
     {
       "id": "US-003",
-      "title": "Implement agent process spawning and management",
-      "description": "As a user, I want the backend to spawn, track, and kill Claude agent processes.",
+      "title": "Switch grid from isometric to square",
+      "description": "As a developer, I need the tile grid to use square 32x32 tiles so HoMM3 terrain tiles render correctly.",
       "acceptanceCriteria": [
-        "AgentManager holds a DashMap<AgentId, AgentState> and the Tauri AppHandle",
-        "spawn_agent() generates a UUID, spawns 'claude -p --output-format stream-json' as a tokio child process with the task as prompt",
-        "Each spawned agent is stored in the DashMap with status Starting",
-        "kill_agent(id) sends SIGTERM to the child process and sets status to Done",
-        "list_agents() returns a Vec<AgentState> snapshot of all agents",
-        "Tauri commands are registered: spawn_agent, kill_agent, list_agents",
-        "AgentManager is stored as Tauri managed state",
-        "cargo build succeeds with no errors",
+        "TILE_WIDTH and TILE_HEIGHT both set to 32 in src/game/zones.ts",
+        "isoToScreen() replaced with orthogonal projection: x = col * TILE_WIDTH, y = row * TILE_HEIGHT",
+        "All zone center exports (ZONE_FORGE, ZONE_MINE, etc.) update automatically via the new projection",
+        "ZONE_COLORS and GROUND_COLOR constants removed from zones.ts (no longer needed)",
+        "Camera bounds in VillageScene.setupCamera() updated for square grid: world is MAP_COLS*32 x MAP_ROWS*32",
+        "Camera centers on the middle of the square grid map",
         "Typecheck passes"
       ],
       "priority": 3,
-      "passes": true,
-      "notes": "Uses tokio::process::Command, DashMap, uuid, chrono. AgentManager wrapped in Arc<Mutex> for Tauri state. rustfmt requires --edition 2021 flag."
+      "passes": false,
+      "notes": "This changes the foundation. isoToScreen becomes trivial multiplication. Zone regions and getZoneAt() stay the same since they use tile coordinates, not pixels."
     },
     {
       "id": "US-004",
-      "title": "Implement stream-json parser and status events",
-      "description": "As a developer, I want the backend to parse Claude's stream-json NDJSON output and emit status change events to the frontend.",
+      "title": "Preload terrain tiles in BootScene",
+      "description": "As a developer, I need terrain tile PNGs loaded in Phaser's preload phase so they're available when VillageScene renders.",
       "acceptanceCriteria": [
-        "parser.rs reads NDJSON lines from agent process stdout using tokio::io::BufReader",
-        "message_start events transition agent status to Working",
-        "content_block_start with type tool_use updates status to Working { tool: tool_name }",
-        "Process exit with code 0 transitions to Done, non-zero to Error",
-        "A configurable silence timeout (default 30s) transitions status to Blocked",
-        "Each status change calls app.emit('agent:status', AgentStatusEvent) to notify the frontend",
-        "AgentStatusEvent includes: id, status, task, name, started_at",
-        "A tokio::spawn task runs per agent to continuously read and parse stdout",
-        "cargo build succeeds with no errors",
+        "BootScene has a preload() method that loads terrain PNGs for all 6 terrain types (grass, dirt, sand, snow, lava, rock)",
+        "Each terrain type loads 8 variants with texture keys: terrain_{type}_{variant} (e.g., terrain_grass_0)",
+        "Loading progress displayed to user (text showing percentage or 'Loading...' status)",
+        "VillageScene only starts after all assets are fully loaded (Phaser preload guarantees this)",
         "Typecheck passes"
       ],
       "priority": 4,
-      "passes": true,
-      "notes": "Parser returns ParsedEvent enum (Working, ToolUse, Ignored). BufReader reads stdout lines with 30s silence timeout. Status changes emitted via app.emit('agent:status'). Tokio time feature added for timeout."
+      "passes": false,
+      "notes": "6 terrain types x 8 variants = 48 images. Each is 32x32px (~1KB each). Use this.load.image() in preload()."
     },
     {
       "id": "US-005",
-      "title": "Define TypeScript agent types, store, and event listeners",
-      "description": "As a developer, I want frontend TypeScript types matching the Rust backend, a reactive store, and Tauri event listeners.",
+      "title": "Render terrain with HoMM3 tiles",
+      "description": "As a user, I want to see the village map rendered with HoMM3 terrain tiles so zones are visually distinct.",
       "acceptanceCriteria": [
-        "src/types/agent.ts defines TypeScript interfaces: AgentId, AgentStatus, AgentState, SpawnRequest, AgentStatusEvent, AgentOutputEvent, AgentRemovedEvent matching Rust types",
-        "src/store/AgentStore.ts implements a store with Map<string, AgentState> and methods: getAll(), get(id), update(id, state), remove(id), onUpdate callback",
-        "src/store/events.ts sets up Tauri event listeners for 'agent:status', 'agent:output', 'agent:removed' that update the AgentStore",
-        "On app initialization, list_agents Tauri command is invoked to restore existing agent state",
-        "Store exposes an onChange callback so the game scene can react to state changes",
-        "Typecheck passes"
+        "Each tile position renders a 32x32 HoMM3 terrain PNG instead of a procedural diamond",
+        "Zone-to-terrain mapping: default=grass, Forge=lava, Mine=rock, Library=snow, Tavern=sand, Camp=dirt",
+        "Tile variant selected deterministically per position using formula like (col*7 + row*13) % 8 for visual variety",
+        "Tiles use setOrigin(0, 0) for square grid (not 0.5 center origin)",
+        "Old procedural tile code removed: createTileTextures(), createDiamondTexture(), darkenColor()",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
       ],
       "priority": 5,
-      "passes": true,
-      "notes": "Use @tauri-apps/api/event for listen() and @tauri-apps/api/core for invoke(). AgentStatus uses tagged union format matching Rust serde(tag=\"type\", content=\"data\")."
+      "passes": false,
+      "notes": "Replace VillageScene.createTilemap() internals. Keep the method but change it to use loaded terrain textures. ZONE_TERRAIN mapping constant maps zone name to terrain type string."
     },
     {
       "id": "US-006",
-      "title": "Create isometric village tilemap with zones",
-      "description": "As a user, I want to see an isometric pixel art village with distinct zones where agents will work.",
+      "title": "Update building markers for square grid",
+      "description": "As a developer, I need zone labels to work on the square grid so users can identify each zone.",
       "acceptanceCriteria": [
-        "A programmatically generated or JSON-defined isometric tilemap renders in VillageScene (minimum 10x10 tiles)",
-        "Tile size is 64x32 pixels for isometric projection",
-        "Village has 5 visually distinct zones: Forge, Mine, Library, Tavern, Camp",
-        "Each zone is marked with a static building sprite or colored tile region",
-        "Zone positions are exported as named constants (e.g. ZONE_FORGE = {x, y}) for use by the visual system",
-        "Camera supports drag-to-pan (pointer drag) and scroll-to-zoom (mouse wheel)",
-        "Depth sorting is enabled so sprites closer to camera render on top",
+        "Zone labels render at zone center positions on the square grid",
+        "Labels use readable text with stroke for contrast against terrain",
+        "Old isometric building marker code removed: BUILDING_COLORS constant, 3D diamond block drawing in createBuildingMarkers()",
+        "Simplified createBuildingMarkers() places text labels with dark background/stroke at zone centers",
         "Typecheck passes",
         "Verify in browser using dev-browser skill"
       ],
       "priority": 6,
-      "passes": true,
-      "notes": "Programmatic isometric tilemap with 16x16 grid, 64x32 tiles, 5 colored zones. Zone constants exported from src/game/zones.ts. Camera supports drag-to-pan and scroll-to-zoom. Depth sorting by Y coordinate."
+      "passes": false,
+      "notes": "Keep BUILDING_LABELS or inline the zone names. Remove BUILDING_COLORS and the diamond face drawing code."
     },
     {
       "id": "US-007",
-      "title": "Create agent sprite class with animations",
-      "description": "As a user, I want each agent to appear as an animated pixel art character on the isometric map.",
+      "title": "Preload hero spritesheet and define frame data",
+      "description": "As a developer, I need the hero spritesheet loaded and frame regions defined so hero sprites can be created.",
       "acceptanceCriteria": [
-        "src/game/entities/AgentSprite.ts extends Phaser.GameObjects.Container",
-        "AgentSprite contains an animated sprite and a floating name label (BitmapText or Text)",
-        "Sprite has named animations: walk, idle, work-forge, work-mine, work-desk, celebrate, sleep",
-        "Placeholder spritesheets are generated programmatically (colored rectangles with simple pixel patterns) for at least 3 creature types",
-        "Sprites render at pixel-art scale (no anti-aliasing, crisp nearest-neighbor scaling)",
-        "AgentSprite has methods: playAnimation(name), moveTo(x, y) with tween, showNotification(), hideNotification()",
-        "A notification flag (red '!' sprite) can be shown/hidden above the agent",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
+        "BootScene preload() loads the hero spritesheet from assets/heroes/hero-spritesheet.png",
+        "Spritesheet loaded with measured frame dimensions (inspect the actual PNG to determine frameWidth and frameHeight)",
+        "Frame data documented: which columns/rows correspond to which hero types and animation frames",
+        "At least 3 hero type regions identified in the spritesheet for knight, mage, goblin mapping",
+        "Typecheck passes"
       ],
       "priority": 7,
-      "passes": true,
-      "notes": "Programmatic 16x16 spritesheets for 3 creature types (knight, mage, goblin). 7 animations with 2-frame loops. AgentSprite extends Container with walkTo() (renamed from moveTo to avoid Phaser Container conflict), playAnimation(), showNotification(), hideNotification(). Pixel-art scale 2x with nearest-neighbor."
+      "passes": false,
+      "notes": "The 4320x1350 spritesheet has heroes in columns. Approximate frame size is ~45x65px but must be verified by inspecting the actual image. Each hero type has idle and walking frames across 8 directions."
     },
     {
       "id": "US-008",
-      "title": "Implement AgentVisualSystem (status to animation mapping)",
-      "description": "As a user, I want agents to move between village zones and change animations based on their work status.",
+      "title": "Replace agent sprites with HoMM3 heroes",
+      "description": "As a user, I want agents to appear as HoMM3 adventure map heroes instead of procedural pixel creatures.",
       "acceptanceCriteria": [
-        "src/game/systems/AgentVisualSystem.ts maps AgentStatus to zone position and animation name",
-        "Starting status: agent walks from Camp zone toward assigned work zone",
-        "Working { tool: 'Bash' }: agent at Forge zone, plays work-forge animation",
-        "Working { tool: 'Edit' or 'Write' }: agent at Library zone, plays work-desk animation",
-        "Working { tool: other/null }: agent at Mine zone, plays work-mine animation",
-        "Idle: agent walks to Tavern zone, plays idle animation",
-        "Blocked: agent stays in current zone, shows red '!' notification flag",
-        "Done: agent returns to Camp, plays celebrate animation",
-        "Error: agent at Camp, plays sleep animation",
-        "Movement between zones uses smooth Phaser tweens (duration ~1 second)",
-        "VillageScene creates/removes AgentSprites when AgentStore updates",
+        "Each creature type (knight, mage, goblin) maps to a distinct hero from the spritesheet",
+        "Heroes have at least idle and walk animations using spritesheet frames",
+        "Old procedural code removed: generateCreatureTextures(), drawCreatureFrame(), createCreatureAnimations(), CREATURE_COLORS constant",
+        "AgentSprite class updated with correct sprite dimensions for the new hero frames",
+        "Name labels positioned correctly above the new (larger) hero sprites",
+        "Interactive hit area sized correctly for click-to-inspect",
+        "creatureFromId() in AgentVisualSystem still deterministically assigns hero types",
         "Typecheck passes",
         "Verify in browser using dev-browser skill"
       ],
       "priority": 8,
-      "passes": true,
-      "notes": "AgentVisualSystem maps status→zone+animation. VillageScene subscribes to AgentStore.onChange and syncs sprites. Blocked agents stay in last known zone. Creature type derived deterministically from agent ID."
+      "passes": false,
+      "notes": "AnimationName type simplified to 'walk' | 'idle'. DISPLAY_SCALE may need adjustment since HoMM3 heroes are larger than the old 16x16 sprites. Keep CREATURE_TYPES array and CreatureType type for hero assignment."
     },
     {
       "id": "US-009",
-      "title": "Build spawn agent panel (HTML overlay)",
-      "description": "As a user, I want to spawn new Claude agents from a UI panel with a task description and model selector.",
+      "title": "Add state overlay icon system",
+      "description": "As a user, I want a floating icon above each hero showing what the agent is doing, since heroes no longer have work-specific animations.",
       "acceptanceCriteria": [
-        "src/ui/SpawnPanel.ts creates an HTML overlay panel positioned over the Phaser canvas",
-        "Panel has a textarea for task description input",
-        "Panel has a dropdown selector for model: sonnet (default), opus, haiku",
-        "Spawn button invokes the spawn_agent Tauri command with task and model",
-        "Panel can be toggled open/closed via a floating button or keyboard shortcut",
-        "Panel is styled with a dark/fantasy theme matching the pixel art aesthetic",
-        "New agent appears on the village map within 2 seconds of clicking Spawn",
+        "StateOverlay class or equivalent renders a small icon floating above the hero sprite",
+        "Icons rendered as Phaser Text with emoji/unicode or as small procedurally generated textures in a speech-bubble shape",
+        "State-to-icon mapping: Working/Bash=hammer, Working/Edit,Write=quill, Working/other=pickaxe, Idle=hourglass, Blocked=red exclamation, Done=gold star, Error=zzZ, Starting=none",
+        "Overlay is a child of AgentSprite container so it moves with the hero automatically",
+        "Old notifyFlag system removed from AgentSprite",
         "Typecheck passes",
         "Verify in browser using dev-browser skill"
       ],
       "priority": 9,
-      "passes": true,
-      "notes": "Vanilla DOM overlay with dark/fantasy CSS. Toggle via floating '+' button or 'S' key. Escape to close. Invokes spawn_agent Tauri command with task and model. Panel stops pointer/wheel events from reaching Phaser canvas."
+      "passes": false,
+      "notes": "Can be implemented as a new StateOverlay.ts file or inline in AgentSprite.ts. The overlay replaces both the old notifyFlag AND the work-specific animations."
     },
     {
       "id": "US-010",
-      "title": "Build agent details sidebar (click to inspect)",
-      "description": "As a user, I want to click an agent sprite to see its details and have the option to kill it.",
+      "title": "Wire overlays into AgentVisualSystem",
+      "description": "As a developer, I need the visual system to set the correct overlay icon when agent status changes.",
       "acceptanceCriteria": [
-        "Clicking an AgentSprite in VillageScene opens an HTML sidebar overlay on the right",
-        "Sidebar displays: agent name, creature type, current status, assigned task description",
-        "Sidebar shows elapsed time since agent started (updates every second)",
-        "Sidebar has a Kill Agent button that invokes kill_agent Tauri command",
-        "Clicking elsewhere on the map or pressing Escape closes the sidebar",
-        "Sidebar is styled with dark/fantasy theme matching the pixel art aesthetic",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
+        "statusToZoneAndAnim() returns simplified animation names (walk, idle) plus an overlay type",
+        "applyStatus() calls the overlay system to show/hide the appropriate icon based on status",
+        "AnimationName type only contains animations that exist in the hero spritesheet (walk, idle)",
+        "Old animation names removed: work-forge, work-mine, work-desk, celebrate, sleep",
+        "Agents still walk to correct zones based on status (Forge for Bash, Library for Edit/Write, Mine for other, Tavern for Idle, Camp for Starting/Done/Error)",
+        "Blocked agents still stay in their last zone with blocked overlay",
+        "Typecheck passes"
       ],
       "priority": 10,
-      "passes": true,
-      "notes": "HTML sidebar overlay on right side. Click AgentSprite to open, Escape or click elsewhere to close. Shows name, creature type, status (color-coded), elapsed time (live), task text, and Kill button. Sidebar updates live via AgentStore subscription. isDragging flag prevents close on camera pan."
+      "passes": false,
+      "notes": "This is the wiring story that connects the overlay system (US-009) to the existing status mapping. Keep the zone movement logic intact, just simplify animation names and add overlay calls."
     },
     {
       "id": "US-011",
-      "title": "Build fleet status bar",
-      "description": "As a user, I want a status bar at the top showing a summary of all my agents.",
+      "title": "Clean up old procedural rendering code",
+      "description": "As a developer, I want all obsolete procedural rendering code removed for a clean codebase.",
       "acceptanceCriteria": [
-        "src/ui/StatusBar.ts creates a fixed HTML bar at the top of the window",
-        "Bar displays total agent count and per-status breakdown (e.g. '5 agents: 2 working, 1 idle, 1 blocked, 1 done')",
-        "Counts update in real-time as AgentStore changes",
-        "Bar is styled with dark/fantasy theme matching the rest of the UI",
-        "Bar does not overlap or interfere with the Phaser canvas interaction",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
+        "No references to old procedural texture generation functions remain in any file",
+        "No unused constants: CREATURE_COLORS, ZONE_COLORS, GROUND_COLOR, BUILDING_COLORS, NOTIFY_COLOR",
+        "No unused type exports related to old animation names (work-forge, work-mine, work-desk, celebrate, sleep)",
+        "notify_flag texture generation removed",
+        "Full typecheck passes with no errors",
+        "Application runs without console errors"
       ],
       "priority": 11,
-      "passes": true,
-      "notes": "Fixed HTML bar at top (36px). Subscribes to AgentStore.onChange for real-time count updates. Shows total + per-status breakdown with colored dots. Dark/fantasy theme matching existing UI."
+      "passes": false,
+      "notes": "Final cleanup pass. Most removals happen in earlier stories, but this ensures nothing was missed."
     }
   ]
 }

@@ -1,5 +1,5 @@
 # Ralph Progress Log
-Started: Sun Mar 22 23:33:45 JST 2026
+Started: Mon Mar 23 23:41:42 JST 2026
 
 ## Codebase Patterns
 - Vite 8 requires `esbuild` as an explicit dev dependency (not bundled)
@@ -179,4 +179,18 @@ Started: Sun Mar 22 23:33:45 JST 2026
   - z-index layering: StatusBar (997) < AgentSidebar (998) < SpawnPanel (999) < SpawnToggle (1000)
   - StatusBar is 36px tall + 2px border = 38px total — canvas content may need top padding if overlap becomes an issue
   - Manual browser verification needed (no browser testing tools available)
+---
+
+## 2026-03-23 - US-001
+- Copied and organized HoMM3 terrain tile PNGs into public/assets/terrain/
+- Created 6 subdirectories: grass, dirt, sand, snow, lava, rock
+- Each type has 8 variants (0.png through 7.png), all 32x32 pixels
+- File mapping: tgrb000-007→grass, tdtb000-007→dirt, tsab000-007→sand, tsnb000-007→snow, tvlb000-007→lava, rocktl01-08→rock
+- Files changed: public/assets/terrain/{grass,dirt,sand,snow,lava,rock}/0-7.png (48 files)
+- **Learnings for future iterations:**
+  - Source terrain tiles at `/mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Miscellaneous - Terrains/bg/`
+  - Rock tiles use rocktl01-08 naming (1-indexed), while all others use 000-007 (0-indexed)
+  - All terrain tiles are 32x32 RGB PNGs
+  - The main branch only has the initial commit; project files are on ralph/agent-realm branch
+  - Created ralph/homm3-sprites from main and cherry-picked all project files from ralph/agent-realm
 ---

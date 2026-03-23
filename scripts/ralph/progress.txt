@@ -250,3 +250,14 @@ Started: Mon Mar 23 23:41:42 JST 2026
   - BUILDING_COLORS and BUILDING_LABELS remain for US-006 to handle
   - Manual browser verification needed (no browser testing tools available)
 ---
+
+## 2026-03-23 - US-006
+- Removed BUILDING_COLORS and BUILDING_LABELS constants from VillageScene.ts
+- Removed colored marker dots from createBuildingMarkers()
+- Simplified to text-only labels using zone name from ZONE_REGIONS keys directly
+- Labels use muted text (#e0d8c8) with black stroke (3px thickness) for contrast against terrain
+- Files changed: src/game/scenes/VillageScene.ts
+- **Learnings for future iterations:**
+  - ZONE_REGIONS keys are already the zone display names — no need for a separate BUILDING_LABELS map
+  - Manual browser verification needed (no browser testing tools available)
+---

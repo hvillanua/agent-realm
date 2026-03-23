@@ -94,7 +94,7 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 6,
-      "passes": false,
+      "passes": true,
       "notes": "Keep BUILDING_LABELS or inline the zone names. Remove BUILDING_COLORS and the diamond face drawing code."
     },
     {

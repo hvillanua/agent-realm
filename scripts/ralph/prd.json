@@ -178,7 +178,7 @@
         "Application runs without console errors"
       ],
       "priority": 11,
-      "passes": false,
+      "passes": true,
       "notes": "Final cleanup pass. Most removals happen in earlier stories, but this ensures nothing was missed."
     }
   ]

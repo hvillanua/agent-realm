@@ -330,3 +330,16 @@ Started: Mon Mar 23 23:41:42 JST 2026
   - US-009 implemented overlay wiring ahead of schedule — always check if prior stories already covered acceptance criteria before writing new code
   - The overlay system is fully functional: statusToZoneAndAnim() → applyStatus() → sprite.setOverlay() pipeline
 ---
+
+## 2026-03-24 - US-011
+- Verified all old procedural rendering code has been fully removed by prior stories
+- Confirmed no references remain to: generateCreatureTextures, drawCreatureFrame, createCreatureAnimations, createTileTextures, createDiamondTexture, darkenColor
+- Confirmed no unused constants remain: CREATURE_COLORS, ZONE_COLORS, GROUND_COLOR, BUILDING_COLORS, NOTIFY_COLOR
+- Confirmed no old animation type names remain: work-forge, work-mine, work-desk, celebrate, sleep (as AnimationName)
+- Confirmed notify_flag texture generation fully removed
+- TypeScript typecheck passes clean with no errors
+- Files changed: scripts/ralph/prd.json (mark passes: true)
+- **Learnings for future iterations:**
+  - When prior stories incrementally remove code, the final cleanup story may be verification-only with no code changes needed
+  - "sleep" exists as an OverlayType (new system) but NOT as an AnimationName (old system) — these are different type systems
+---

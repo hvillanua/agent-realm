@@ -99,28 +99,7 @@ function generateBarracks() {
     ctx.stroke();
   }
 
-  // === Roof ===
-  const roofPeak = topY - 6;
-
-  // Left slope
-  ctx.fillStyle = palette.roof.tile;
-  ctx.beginPath();
-  ctx.moveTo(cx, roofPeak);
-  ctx.lineTo(cx - buildW - 4, topY + 7);
-  ctx.lineTo(cx - 4, topY + isoOff + 7);
-  ctx.closePath();
-  ctx.fill();
-
-  // Right slope
-  ctx.fillStyle = palette.roof.tileDark;
-  ctx.beginPath();
-  ctx.moveTo(cx, roofPeak);
-  ctx.lineTo(cx + buildW + 4, topY + 7);
-  ctx.lineTo(cx + 4, topY + isoOff + 7);
-  ctx.closePath();
-  ctx.fill();
-
-  // === Windows (clipped to visible wall faces) ===
+  // === Windows (drawn BEFORE roof so roof covers any overlap) ===
   // Left wall windows - clip to left wall polygon
   ctx.save();
   ctx.beginPath();
@@ -148,6 +127,27 @@ function generateBarracks() {
     drawWindow(ctx, cx + 18 + i * 14, baseY - 16 + i * 3, 5, 6, false);
   }
   ctx.restore();
+
+  // === Roof ===
+  const roofPeak = topY - 6;
+
+  // Left slope
+  ctx.fillStyle = palette.roof.tile;
+  ctx.beginPath();
+  ctx.moveTo(cx, roofPeak);
+  ctx.lineTo(cx - buildW - 4, topY + 7);
+  ctx.lineTo(cx - 4, topY + isoOff + 7);
+  ctx.closePath();
+  ctx.fill();
+
+  // Right slope
+  ctx.fillStyle = palette.roof.tileDark;
+  ctx.beginPath();
+  ctx.moveTo(cx, roofPeak);
+  ctx.lineTo(cx + buildW + 4, topY + 7);
+  ctx.lineTo(cx + 4, topY + isoOff + 7);
+  ctx.closePath();
+  ctx.fill();
 
   // === Door ===
   drawDoor(ctx, cx - 4, baseY + 5, 8, 12);

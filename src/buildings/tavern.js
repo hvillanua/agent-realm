@@ -105,6 +105,34 @@ function generateTavern() {
   ctx.lineTo(cx + 5, topY + 25 + isoOff);
   ctx.stroke();
 
+  // === Windows (drawn BEFORE roof so roof covers any overlap) ===
+  // Left wall windows - clip to left wall polygon
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - buildW, topY + 5);
+  ctx.lineTo(cx - buildW, baseY);
+  ctx.lineTo(cx, baseY + isoOff);
+  ctx.lineTo(cx, topY + isoOff + 5);
+  ctx.closePath();
+  ctx.clip();
+  drawWindow(ctx, cx - 40, baseY - 28, 6, 7, true);
+  drawWindow(ctx, cx - 28, baseY - 24, 6, 7, true);
+  drawWindow(ctx, cx - 38, topY + 28, 5, 6, true);
+  ctx.restore();
+
+  // Right wall windows - clip to right wall polygon
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx + buildW, topY + 5);
+  ctx.lineTo(cx + buildW, baseY);
+  ctx.lineTo(cx, baseY + isoOff);
+  ctx.lineTo(cx, topY + isoOff + 5);
+  ctx.closePath();
+  ctx.clip();
+  drawWindow(ctx, cx + 22, baseY - 26, 6, 7, true);
+  drawWindow(ctx, cx + 36, baseY - 22, 6, 7, true);
+  ctx.restore();
+
   // === Roof ===
   const roofPeak = topY - 8;
 
@@ -157,36 +185,6 @@ function generateTavern() {
 
   // Smoke
   drawSmoke(ctx, chimX, chimY - 2, 123);
-
-  // === Windows (clipped to visible wall faces) ===
-  // Left wall windows - clip to left wall polygon
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(cx - buildW, topY + 5);
-  ctx.lineTo(cx - buildW, baseY);
-  ctx.lineTo(cx, baseY + isoOff);
-  ctx.lineTo(cx, topY + isoOff + 5);
-  ctx.closePath();
-  ctx.clip();
-  // First floor
-  drawWindow(ctx, cx - 40, baseY - 28, 6, 7, true);
-  drawWindow(ctx, cx - 28, baseY - 24, 6, 7, true);
-  // Second floor
-  drawWindow(ctx, cx - 38, topY + 28, 5, 6, true);
-  ctx.restore();
-
-  // Right wall windows - clip to right wall polygon
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(cx + buildW, topY + 5);
-  ctx.lineTo(cx + buildW, baseY);
-  ctx.lineTo(cx, baseY + isoOff);
-  ctx.lineTo(cx, topY + isoOff + 5);
-  ctx.closePath();
-  ctx.clip();
-  drawWindow(ctx, cx + 22, baseY - 26, 6, 7, true);
-  drawWindow(ctx, cx + 36, baseY - 22, 6, 7, true);
-  ctx.restore();
 
   // === Door ===
   drawDoor(ctx, cx - 5, baseY + 2, 8, 12);

@@ -51,6 +51,33 @@ function generateCastle() {
   ctx.closePath();
   ctx.fill();
 
+  // === Windows (drawn BEFORE roof so roof covers any overlap) ===
+  // Left wall windows - clip to left wall polygon
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - 40, keepTop + 10);
+  ctx.lineTo(cx - 40, baseY);
+  ctx.lineTo(cx, baseY + 20);
+  ctx.lineTo(cx, keepTop + 30);
+  ctx.closePath();
+  ctx.clip();
+  drawWindow(ctx, cx - 32, keepTop + 44, 5, 6, true);
+  drawWindow(ctx, cx - 26, keepTop + 54, 5, 6, true);
+  ctx.restore();
+
+  // Right wall windows - clip to right wall polygon
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx + 40, keepTop + 10);
+  ctx.lineTo(cx + 40, baseY);
+  ctx.lineTo(cx, baseY + 20);
+  ctx.lineTo(cx, keepTop + 30);
+  ctx.closePath();
+  ctx.clip();
+  drawWindow(ctx, cx + 26, keepTop + 44, 5, 6, true);
+  drawWindow(ctx, cx + 20, keepTop + 54, 5, 6, true);
+  ctx.restore();
+
   // Roof top face
   drawIsoDiamond(ctx, cx, keepTop + 20, 80, 40, palette.castle.light);
 
@@ -183,33 +210,6 @@ function generateCastle() {
     ctx.lineTo(gateX - 4 + g * 3, gateY + 8);
     ctx.stroke();
   }
-
-  // === Windows (clipped to visible wall faces) ===
-  // Left wall windows - clip to left wall polygon
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(cx - 40, keepTop + 10);
-  ctx.lineTo(cx - 40, baseY);
-  ctx.lineTo(cx, baseY + 20);
-  ctx.lineTo(cx, keepTop + 30);
-  ctx.closePath();
-  ctx.clip();
-  drawWindow(ctx, cx - 32, keepTop + 44, 5, 6, true);
-  drawWindow(ctx, cx - 26, keepTop + 54, 5, 6, true);
-  ctx.restore();
-
-  // Right wall windows - clip to right wall polygon
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(cx + 40, keepTop + 10);
-  ctx.lineTo(cx + 40, baseY);
-  ctx.lineTo(cx, baseY + 20);
-  ctx.lineTo(cx, keepTop + 30);
-  ctx.closePath();
-  ctx.clip();
-  drawWindow(ctx, cx + 26, keepTop + 44, 5, 6, true);
-  drawWindow(ctx, cx + 20, keepTop + 54, 5, 6, true);
-  ctx.restore();
 
   // === Royal banner hanging from front ===
   ctx.fillStyle = palette.castle.banner;

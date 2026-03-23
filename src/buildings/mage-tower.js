@@ -93,6 +93,63 @@ function generateMageTower() {
     ctx.globalAlpha = 1;
   }
 
+  // === Windows (drawn BEFORE balcony/spire so they get covered) ===
+  // Left wall windows - clip to left wall polygon (tapered)
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - topWidth / 2, baseY - towerH);
+  ctx.lineTo(cx - baseWidth / 2, baseY);
+  ctx.lineTo(cx, baseY + towerIsoH / 2);
+  ctx.lineTo(cx, baseY - towerH + towerIsoH / 2);
+  ctx.closePath();
+  ctx.clip();
+  for (let i = 0; i < 4; i++) {
+    const wy = baseY - 25 - i * 28;
+    const t = (baseY - wy) / towerH;
+    const wOffset = (topWidth / 2 + (baseWidth - topWidth) / 2 * (1 - t)) - 6;
+
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = palette.magic.glowLight;
+    ctx.fillRect(cx - wOffset - 2, wy - 1, 6, 8);
+    ctx.restore();
+    ctx.fillStyle = '#1a1a30';
+    ctx.fillRect(cx - wOffset - 1, wy, 4, 6);
+    ctx.fillStyle = palette.magic.glow;
+    ctx.globalAlpha = 0.7;
+    ctx.fillRect(cx - wOffset, wy + 1, 2, 4);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+
+  // Right wall windows - clip to right wall polygon (tapered)
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx + topWidth / 2, baseY - towerH);
+  ctx.lineTo(cx + baseWidth / 2, baseY);
+  ctx.lineTo(cx, baseY + towerIsoH / 2);
+  ctx.lineTo(cx, baseY - towerH + towerIsoH / 2);
+  ctx.closePath();
+  ctx.clip();
+  for (let i = 0; i < 4; i++) {
+    const wy = baseY - 25 - i * 28;
+    const t = (baseY - wy) / towerH;
+    const wOffset = (topWidth / 2 + (baseWidth - topWidth) / 2 * (1 - t)) - 6;
+
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = palette.magic.glowLight;
+    ctx.fillRect(cx + wOffset - 4, wy + 2, 6, 8);
+    ctx.restore();
+    ctx.fillStyle = '#1a1a30';
+    ctx.fillRect(cx + wOffset - 3, wy + 3, 4, 6);
+    ctx.fillStyle = palette.magic.glow;
+    ctx.globalAlpha = 0.7;
+    ctx.fillRect(cx + wOffset - 2, wy + 4, 2, 4);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+
   // === Balcony near top ===
   const balcY = baseY - towerH + 15;
   drawIsoDiamond(ctx, cx, balcY + towerIsoH / 2, towerW + 16, towerIsoH + 8, '#6060b0');
@@ -162,40 +219,6 @@ function generateMageTower() {
     ctx.fillRect(Math.floor(sx), Math.floor(sy), 1, 1);
   }
   ctx.restore();
-
-  // === Windows (arched, glowing) ===
-  // Draw special arched windows with magical glow
-  for (let i = 0; i < 4; i++) {
-    const wy = baseY - 25 - i * 28;
-    const t = (baseY - wy) / towerH;
-    const wOffset = (topWidth / 2 + (baseWidth - topWidth) / 2 * (1 - t)) - 6;
-
-    // Left window
-    ctx.save();
-    ctx.globalAlpha = 0.3;
-    ctx.fillStyle = palette.magic.glowLight;
-    ctx.fillRect(cx - wOffset - 2, wy - 1, 6, 8);
-    ctx.restore();
-    ctx.fillStyle = '#1a1a30';
-    ctx.fillRect(cx - wOffset - 1, wy, 4, 6);
-    ctx.fillStyle = palette.magic.glow;
-    ctx.globalAlpha = 0.7;
-    ctx.fillRect(cx - wOffset, wy + 1, 2, 4);
-    ctx.globalAlpha = 1;
-
-    // Right window
-    ctx.save();
-    ctx.globalAlpha = 0.3;
-    ctx.fillStyle = palette.magic.glowLight;
-    ctx.fillRect(cx + wOffset - 4, wy + 2, 6, 8);
-    ctx.restore();
-    ctx.fillStyle = '#1a1a30';
-    ctx.fillRect(cx + wOffset - 3, wy + 3, 4, 6);
-    ctx.fillStyle = palette.magic.glow;
-    ctx.globalAlpha = 0.7;
-    ctx.fillRect(cx + wOffset - 2, wy + 4, 2, 4);
-    ctx.globalAlpha = 1;
-  }
 
   // === Crystal formations at base ===
   const crystals = [

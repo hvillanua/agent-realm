@@ -1,0 +1,11 @@
+{
+  "name": "agent-realm-assets",
+  "version": "1.0.0",
+  "description": "HoMM-style isometric asset generator for PhaserJS",
+  "scripts": {
+    "generate": "node generate-assets.js"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.65"
+  }
+}

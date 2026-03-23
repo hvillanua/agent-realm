@@ -4,10 +4,8 @@ import {
   TILE_HEIGHT,
   MAP_COLS,
   MAP_ROWS,
-  ZONE_COLORS,
-  GROUND_COLOR,
   ZONE_REGIONS,
-  isoToScreen,
+  tileToScreen,
   getZoneAt,
 } from "../zones";
 import {
@@ -18,6 +16,16 @@ import {
 import { AgentVisualSystem } from "../systems/AgentVisualSystem";
 import { agentStore } from "../../store/AgentStore";
 import { AgentSidebar } from "../../ui/AgentSidebar";
+
+/** Zone tile fill colors (temporary until terrain PNGs in US-005). */
+const ZONE_COLORS: Record<string, number> = {
+  Forge: 0x8b4513,
+  Mine: 0x696969,
+  Library: 0x2e4a7a,
+  Tavern: 0x6b3a6b,
+  Camp: 0x2e5e2e,
+};
+const GROUND_COLOR = 0x3a5a3a;
 
 /** Building marker colors (slightly lighter than zone ground). */
 const BUILDING_COLORS: Record<string, number> = {
@@ -236,7 +244,7 @@ export class VillageScene extends Phaser.Scene {
       for (let col = 0; col < MAP_COLS; col++) {
         const zone = getZoneAt(col, row);
         const textureKey = zone ? `tile_${zone}` : "tile_ground";
-        const { x, y } = isoToScreen(col, row);
+        const { x, y } = tileToScreen(col, row);
 
         const tile = this.add.image(x, y, textureKey);
         tile.setOrigin(0.5, 0.5);
@@ -251,7 +259,7 @@ export class VillageScene extends Phaser.Scene {
     for (const [name, [c0, r0, c1, r1]] of Object.entries(ZONE_REGIONS)) {
       const centerCol = Math.floor((c0 + c1) / 2);
       const centerRow = Math.floor((r0 + r1) / 2);
-      const { x, y } = isoToScreen(centerCol, centerRow);
+      const { x, y } = tileToScreen(centerCol, centerRow);
 
       // Building sprite
       const building = this.add.image(x, y - 6, `building_${name}`);
@@ -275,26 +283,15 @@ export class VillageScene extends Phaser.Scene {
   private setupCamera(): void {
     const cam = this.cameras.main;
 
-    // Calculate world bounds from the isometric grid
-    const topLeft = isoToScreen(0, MAP_ROWS - 1);
-    const topRight = isoToScreen(MAP_COLS - 1, 0);
-    const bottomRight = isoToScreen(MAP_COLS - 1, MAP_ROWS - 1);
-    const topTop = isoToScreen(0, 0);
-
+    // Square grid world bounds
+    const worldW = MAP_COLS * TILE_WIDTH;
+    const worldH = MAP_ROWS * TILE_HEIGHT;
     const padding = 100;
-    const minX = topLeft.x - TILE_WIDTH / 2 - padding;
-    const maxX = topRight.x + TILE_WIDTH / 2 + padding;
-    const minY = topTop.y - TILE_HEIGHT / 2 - padding;
-    const maxY = bottomRight.y + TILE_HEIGHT / 2 + padding;
 
-    cam.setBounds(minX, minY, maxX - minX, maxY - minY);
+    cam.setBounds(-padding, -padding, worldW + padding * 2, worldH + padding * 2);
 
-    // Center camera on the middle of the map
-    const center = isoToScreen(
-      Math.floor(MAP_COLS / 2),
-      Math.floor(MAP_ROWS / 2),
-    );
-    cam.centerOn(center.x, center.y);
+    // Center camera on the middle of the square grid map
+    cam.centerOn(worldW / 2, worldH / 2);
 
     // Drag-to-pan
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {

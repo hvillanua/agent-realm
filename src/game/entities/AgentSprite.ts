@@ -60,6 +60,12 @@ export function generateCreatureTextures(scene: Phaser.Scene): void {
       }
       g.generateTexture(key, SPRITE_SIZE * FRAME_COUNT, SPRITE_SIZE);
       g.destroy();
+
+      // Add individual frames to the texture so generateFrameNumbers works
+      const texture = scene.textures.get(key);
+      for (let f = 0; f < FRAME_COUNT; f++) {
+        texture.add(f, 0, f * SPRITE_SIZE, 0, SPRITE_SIZE, SPRITE_SIZE);
+      }
     }
   }
 

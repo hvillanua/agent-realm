@@ -3,6 +3,7 @@ mod agent;
 use std::sync::Arc;
 
 use agent::manager::AgentManager;
+use tauri::Manager;
 use agent::types::{AgentState, SpawnRequest};
 use tokio::sync::Mutex;
 

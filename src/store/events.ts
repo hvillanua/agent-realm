@@ -10,6 +10,10 @@ import { agentStore } from "./AgentStore";
 
 /** Set up Tauri event listeners and restore existing agent state. */
 export async function initAgentEvents(): Promise<void> {
+  // Wait for Tauri IPC to be available (backend may start after frontend)
+  if (!(window as any).__TAURI_INTERNALS__) {
+    return;
+  }
   // Restore existing agents from backend
   const agents = await invoke<AgentState[]>("list_agents");
   for (const agent of agents) {

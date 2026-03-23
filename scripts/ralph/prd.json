@@ -61,7 +61,7 @@
         "Typecheck passes"
       ],
       "priority": 4,
-      "passes": false,
+      "passes": true,
       "notes": "6 terrain types x 8 variants = 48 images. Each is 32x32px (~1KB each). Use this.load.image() in preload()."
     },
     {

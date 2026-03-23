@@ -28,6 +28,7 @@ Started: Mon Mar 23 23:41:42 JST 2026
 - `walkTo()` not `moveTo()` — Phaser Container already has a `moveTo` method for child ordering
 - 3 creature types: "knight", "mage", "goblin" — use `CREATURE_TYPES` array for random assignment
 - UI overlay panels live in `src/ui/` — use vanilla DOM, append to `document.body`, call `stopPropagation()` on pointer/wheel events
+- Terrain textures preloaded in BootScene with keys `terrain_{type}_{variant}` (e.g., `terrain_grass_3`); 6 types x 8 variants
 - Dark/fantasy theme: gold `#c9a84c`, dark purple `#2a1f3d`, dark bg `#1a1a2e`, muted text `#e0d8c8`, font `monospace`
 - Use `gameobjectdown` Phaser event to detect clicks on interactive game objects; use `isDragging` flag (3px threshold) to distinguish clicks from drags
 - Pass UI overlays to VillageScene via setter methods; use `game.events.on("step")` to detect when scene is active
@@ -219,4 +220,17 @@ Started: Mon Mar 23 23:41:42 JST 2026
   - Zone regions and `getZoneAt()` are unaffected since they work in tile coordinates, not pixels
   - The `tileToScreen` function name replaces `isoToScreen` everywhere — grep for any remaining references
   - Camera bounds for square grid are simply (0,0) to (MAP_COLS*TILE_WIDTH, MAP_ROWS*TILE_HEIGHT) with padding
+---
+
+## 2026-03-23 - US-004
+- Added preload() method to BootScene that loads all 48 terrain PNGs (6 types x 8 variants)
+- Texture keys follow pattern: terrain_{type}_{variant} (e.g., terrain_grass_0)
+- Loading progress displayed as percentage text
+- VillageScene starts after all assets loaded (Phaser preload guarantees this)
+- Files changed: src/game/scenes/BootScene.ts
+- **Learnings for future iterations:**
+  - Phaser's `preload()` method guarantees all assets are loaded before `create()` runs — no manual completion check needed
+  - `this.load.on("progress", callback)` provides 0-1 progress value during preload
+  - Terrain texture keys are `terrain_{type}_{variant}` — use these in VillageScene's createTilemap() for US-005
+  - TERRAIN_TYPES constant defined in BootScene: grass, dirt, sand, snow, lava, rock
 ---

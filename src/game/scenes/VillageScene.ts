@@ -17,15 +17,15 @@ import { AgentVisualSystem } from "../systems/AgentVisualSystem";
 import { agentStore } from "../../store/AgentStore";
 import { AgentSidebar } from "../../ui/AgentSidebar";
 
-/** Zone tile fill colors (temporary until terrain PNGs in US-005). */
-const ZONE_COLORS: Record<string, number> = {
-  Forge: 0x8b4513,
-  Mine: 0x696969,
-  Library: 0x2e4a7a,
-  Tavern: 0x6b3a6b,
-  Camp: 0x2e5e2e,
+/** Map zone names to HoMM3 terrain types for tile rendering. */
+const ZONE_TERRAIN: Record<string, string> = {
+  Forge: "lava",
+  Mine: "rock",
+  Library: "snow",
+  Tavern: "sand",
+  Camp: "dirt",
 };
-const GROUND_COLOR = 0x3a5a3a;
+const DEFAULT_TERRAIN = "grass";
 
 /** Building marker colors (slightly lighter than zone ground). */
 const BUILDING_COLORS: Record<string, number> = {
@@ -57,7 +57,6 @@ export class VillageScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.createTileTextures();
     this.createTilemap();
     this.createBuildingMarkers();
     this.setupCamera();
@@ -146,109 +145,18 @@ export class VillageScene extends Phaser.Scene {
     }
   }
 
-  /** Generate tile textures programmatically using Phaser Graphics. */
-  private createTileTextures(): void {
-    // Ground tile
-    this.createDiamondTexture("tile_ground", GROUND_COLOR);
-
-    // Zone tiles
-    for (const [name, color] of Object.entries(ZONE_COLORS)) {
-      this.createDiamondTexture(`tile_${name}`, color);
-    }
-
-    // Building marker tiles (larger, brighter)
-    for (const [name, color] of Object.entries(BUILDING_COLORS)) {
-      this.createDiamondTexture(`building_${name}`, color, true);
-    }
-  }
-
-  /** Draw an isometric diamond tile texture. */
-  private createDiamondTexture(
-    key: string,
-    color: number,
-    isBuilding = false,
-  ): void {
-    const w = TILE_WIDTH;
-    const h = TILE_HEIGHT;
-    const g = this.add.graphics();
-
-    // Main diamond face
-    g.fillStyle(color, 1);
-    g.beginPath();
-    g.moveTo(w / 2, 0);
-    g.lineTo(w, h / 2);
-    g.lineTo(w / 2, h);
-    g.lineTo(0, h / 2);
-    g.closePath();
-    g.fillPath();
-
-    // Subtle edge highlight
-    g.lineStyle(1, 0xffffff, 0.15);
-    g.beginPath();
-    g.moveTo(w / 2, 0);
-    g.lineTo(w, h / 2);
-    g.moveTo(w / 2, 0);
-    g.lineTo(0, h / 2);
-    g.strokePath();
-
-    if (isBuilding) {
-      // Draw a small "building" block on top
-      const bh = 12;
-      g.fillStyle(color, 1);
-      g.beginPath();
-      g.moveTo(w / 2, -bh);
-      g.lineTo(w * 0.75, h / 4 - bh);
-      g.lineTo(w / 2, h / 2 - bh);
-      g.lineTo(w * 0.25, h / 4 - bh);
-      g.closePath();
-      g.fillPath();
-
-      // Building side faces
-      const darkerColor = this.darkenColor(color, 0.7);
-      g.fillStyle(darkerColor, 1);
-      // Left face
-      g.beginPath();
-      g.moveTo(w * 0.25, h / 4 - bh);
-      g.lineTo(w / 2, h / 2 - bh);
-      g.lineTo(w / 2, h / 2);
-      g.lineTo(w * 0.25, h / 4);
-      g.closePath();
-      g.fillPath();
-      // Right face
-      const darkerColor2 = this.darkenColor(color, 0.5);
-      g.fillStyle(darkerColor2, 1);
-      g.beginPath();
-      g.moveTo(w / 2, h / 2 - bh);
-      g.lineTo(w * 0.75, h / 4 - bh);
-      g.lineTo(w * 0.75, h / 4);
-      g.lineTo(w / 2, h / 2);
-      g.closePath();
-      g.fillPath();
-    }
-
-    g.generateTexture(key, w, h + (isBuilding ? 12 : 0));
-    g.destroy();
-  }
-
-  /** Darken a hex color by a factor (0-1). */
-  private darkenColor(color: number, factor: number): number {
-    const r = Math.floor(((color >> 16) & 0xff) * factor);
-    const g = Math.floor(((color >> 8) & 0xff) * factor);
-    const b = Math.floor((color & 0xff) * factor);
-    return (r << 16) | (g << 8) | b;
-  }
-
-  /** Place isometric tiles across the entire map grid. */
+  /** Place terrain tiles across the entire map grid using HoMM3 PNGs. */
   private createTilemap(): void {
     for (let row = 0; row < MAP_ROWS; row++) {
       for (let col = 0; col < MAP_COLS; col++) {
         const zone = getZoneAt(col, row);
-        const textureKey = zone ? `tile_${zone}` : "tile_ground";
+        const terrain = zone ? (ZONE_TERRAIN[zone] ?? DEFAULT_TERRAIN) : DEFAULT_TERRAIN;
+        const variant = (col * 7 + row * 13) % 8;
+        const textureKey = `terrain_${terrain}_${variant}`;
         const { x, y } = tileToScreen(col, row);
 
         const tile = this.add.image(x, y, textureKey);
-        tile.setOrigin(0.5, 0.5);
-        // Depth sort: tiles further down (higher y) render on top
+        tile.setOrigin(0, 0);
         tile.setDepth(y);
       }
     }
@@ -260,14 +168,18 @@ export class VillageScene extends Phaser.Scene {
       const centerCol = Math.floor((c0 + c1) / 2);
       const centerRow = Math.floor((r0 + r1) / 2);
       const { x, y } = tileToScreen(centerCol, centerRow);
+      const cx = x + TILE_WIDTH / 2;
+      const cy = y + TILE_HEIGHT / 2;
 
-      // Building sprite
-      const building = this.add.image(x, y - 6, `building_${name}`);
-      building.setOrigin(0.5, 0.5);
-      building.setDepth(y + 1);
+      // Colored marker dot
+      const color = BUILDING_COLORS[name] ?? 0xffffff;
+      const g = this.add.graphics();
+      g.fillStyle(color, 0.8);
+      g.fillCircle(cx, cy - 4, 6);
+      g.setDepth(cy + 1);
 
       // Zone label
-      const label = this.add.text(x, y - 24, BUILDING_LABELS[name], {
+      const label = this.add.text(cx, cy - 18, BUILDING_LABELS[name], {
         fontSize: "10px",
         color: "#ffffff",
         fontFamily: "monospace",
@@ -275,7 +187,7 @@ export class VillageScene extends Phaser.Scene {
         strokeThickness: 2,
       });
       label.setOrigin(0.5, 0.5);
-      label.setDepth(y + 2);
+      label.setDepth(cy + 2);
     }
   }
 

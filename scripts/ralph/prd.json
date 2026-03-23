@@ -109,7 +109,7 @@
         "Typecheck passes"
       ],
       "priority": 7,
-      "passes": false,
+      "passes": true,
       "notes": "The 4320x1350 spritesheet has heroes in columns. Approximate frame size is ~45x65px but must be verified by inspecting the actual image. Each hero type has idle and walking frames across 8 directions."
     },
     {

@@ -36,6 +36,9 @@ Started: Mon Mar 23 23:41:42 JST 2026
 - StatusBar lives at `src/ui/StatusBar.ts` — subscribes directly to agentStore singleton for real-time fleet counts
 - UI z-index layering: StatusBar (997) < AgentSidebar (998) < SpawnPanel (999) < SpawnToggle (1000)
 - ZONE_TERRAIN in VillageScene.ts maps zone names to terrain type strings (Forge→lava, Mine→rock, Library→snow, Tavern→sand, Camp→dirt, default→grass)
+- Hero spritesheet loaded as `hero-spritesheet` key; frame data exports in BootScene.ts: `HERO_FRAME_WIDTH=96`, `HERO_FRAME_HEIGHT=75`, `HERO_COLUMN`, `heroFrameIndex()`
+- Spritesheet grid: 45 cols (hero types) × 18 rows (rows 0-7 idle, 8-15 walk, 8 directions each); frame index = row * 45 + col
+- Hero-to-creature mapping: knight=col 0 (Castle), mage=col 20 (Tower), goblin=col 37 (Stronghold)
 
 ---
 
@@ -260,4 +263,17 @@ Started: Mon Mar 23 23:41:42 JST 2026
 - **Learnings for future iterations:**
   - ZONE_REGIONS keys are already the zone display names — no need for a separate BUILDING_LABELS map
   - Manual browser verification needed (no browser testing tools available)
+---
+
+## 2026-03-24 - US-007
+- Added hero spritesheet loading to BootScene.preload() with `this.load.spritesheet()`
+- Defined frame data constants and `heroFrameIndex()` helper, exported from BootScene.ts
+- Identified 3 hero types: knight=col 0 (Castle), mage=col 20 (Tower), goblin=col 37 (Stronghold)
+- Files changed: src/game/scenes/BootScene.ts
+- **Learnings for future iterations:**
+  - Spritesheet is a uniform 96x75 grid: 45 hero columns × 18 rows (idle 0-7, walk 8-15, 8 directions each)
+  - Frame index formula: `row * 45 + column` (Phaser reads left-to-right, top-to-bottom)
+  - Direction order: 0=N, 1=NE, 2=E, 3=SE, 4=S, 5=SW, 6=W, 7=NW (HoMM3 convention)
+  - Each hero column is a unique hero type — no multi-frame walk animations within columns
+  - Import `CreatureType` from AgentSprite.ts (not re-exported elsewhere) for `HERO_COLUMN` typing
 ---

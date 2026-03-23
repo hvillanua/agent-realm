@@ -1,0 +1,182 @@
+# Ralph Progress Log
+Started: Sun Mar 22 23:33:45 JST 2026
+
+## Codebase Patterns
+- Vite 8 requires `esbuild` as an explicit dev dependency (not bundled)
+- Tauri v2 system deps needed on Linux: `pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf`
+- Frontend source lives in `src/`, Rust backend in `src-tauri/src/`
+- Phaser scenes are in `src/game/scenes/`
+- Use `npx tsc --noEmit` for TypeScript typecheck
+- Tauri v2 uses `lib.rs` with `run()` function + `main.rs` entry point pattern
+- Rust agent module lives at `src-tauri/src/agent/` with mod.rs re-exporting submodules
+- `cargo check` fails without system deps; use `rustfmt --edition 2021 --check` as a syntax/formatting validation fallback
+- Tauri async commands use `Arc<Mutex<AgentManager>>` as managed state (SharedAgentManager type alias)
+- AgentManager holds DashMap for agents and processes; processes DashMap stores AgentProcess with tokio::process::Child
+- Source `$HOME/.cargo/env` before running any cargo/rustc commands
+- Tauri v2 event emission uses `tauri::Emitter` trait — must `use tauri::Emitter` explicitly
+- Parser uses `ParsedEvent` enum → `event_to_status()` maps to `AgentStatus`; stdout reading is in a per-agent tokio::spawn task
+- Tokio `time` feature needed for `tokio::time::timeout` in stdout reader
+- Frontend TS types are in `src/types/agent.ts`; AgentStore singleton in `src/store/AgentStore.ts`
+- Import `agentStore` from `src/store/AgentStore` and call `onChange()` to react to agent state changes
+- Zone positions exported from `src/game/zones.ts` as ZONE_FORGE, ZONE_MINE, ZONE_LIBRARY, ZONE_TAVERN, ZONE_CAMP
+- Use `isoToScreen(col, row)` from `src/game/zones.ts` to convert tile coords to pixel coords
+- `getZoneAt(col, row)` returns zone name or null for a given tile coordinate
+- AgentVisualSystem lives at `src/game/systems/AgentVisualSystem.ts` — call `sync(agentMap)` to update all sprites
+- VillageScene exposes `getVisualSystem()` for external sprite access (e.g., click handling in US-010)
+- AgentSprite lives at `src/game/entities/AgentSprite.ts` — extends `Phaser.GameObjects.Container`
+- Call `generateCreatureTextures(scene)` and `createCreatureAnimations(scene)` in scene's `create()` before instantiating AgentSprites
+- `walkTo()` not `moveTo()` — Phaser Container already has a `moveTo` method for child ordering
+- 3 creature types: "knight", "mage", "goblin" — use `CREATURE_TYPES` array for random assignment
+- UI overlay panels live in `src/ui/` — use vanilla DOM, append to `document.body`, call `stopPropagation()` on pointer/wheel events
+- Dark/fantasy theme: gold `#c9a84c`, dark purple `#2a1f3d`, dark bg `#1a1a2e`, muted text `#e0d8c8`, font `monospace`
+- Use `gameobjectdown` Phaser event to detect clicks on interactive game objects; use `isDragging` flag (3px threshold) to distinguish clicks from drags
+- Pass UI overlays to VillageScene via setter methods; use `game.events.on("step")` to detect when scene is active
+- AgentSidebar lives at `src/ui/AgentSidebar.ts` — call `show(id, state, creatureType)` to open, `close()` to dismiss
+- StatusBar lives at `src/ui/StatusBar.ts` — subscribes directly to agentStore singleton for real-time fleet counts
+- UI z-index layering: StatusBar (997) < AgentSidebar (998) < SpawnPanel (999) < SpawnToggle (1000)
+
+---
+
+## 2026-03-22 - US-001
+- Scaffolded Tauri v2 + Vite + TypeScript + Phaser.js project
+- Files changed: package.json, tsconfig.json, vite.config.ts, index.html, src/main.ts, src/game/scenes/BootScene.ts, src/game/scenes/VillageScene.ts, src-tauri/Cargo.toml, src-tauri/build.rs, src-tauri/tauri.conf.json, src-tauri/src/lib.rs, src-tauri/src/main.rs, .gitignore
+- **Learnings for future iterations:**
+  - Rust/Cargo is not pre-installed; install via rustup first
+  - System cannot use sudo, so `pkg-config`, `libwebkit2gtk-4.1-dev`, `libgtk-3-dev` etc. are NOT available — `cargo build` will fail until these are installed
+  - Vite 8.x needs esbuild installed explicitly as a devDependency
+  - Phaser config uses `pixelArt: true` for nearest-neighbor rendering
+  - BootScene transitions to VillageScene after 1s delay
+---
+
+## 2026-03-22 - US-002
+- Defined Rust agent types and module structure
+- Files changed: src-tauri/src/agent/mod.rs, types.rs, manager.rs, process.rs, parser.rs, src-tauri/src/lib.rs
+- **Learnings for future iterations:**
+  - AgentStatus uses `#[serde(tag = "type", content = "data")]` for tagged enum serialization — frontend TS types must match this format
+  - AgentId is a type alias for String (will be UUID at runtime)
+  - Manager stub uses Vec for now; US-003 will switch to DashMap
+  - `cargo check` still fails due to missing system deps; `rustfmt --check` is the available validation
+  - Must `source "$HOME/.cargo/env"` before running cargo/rustc/rustfmt
+---
+
+## 2026-03-22 - US-003
+- Implemented agent process spawning and management
+- Files changed: src-tauri/Cargo.toml (added dashmap, uuid, tokio, chrono), src-tauri/src/agent/process.rs (tokio Child wrapper), src-tauri/src/agent/manager.rs (DashMap-based AgentManager with spawn/kill/list), src-tauri/src/lib.rs (Tauri commands + managed state)
+- **Learnings for future iterations:**
+  - `rustfmt --check` needs `--edition 2021` flag explicitly — it defaults to 2015 and rejects async fn
+  - Tauri async commands require the state type to be wrapped in `Arc<Mutex<T>>` for thread safety
+  - `AgentManager::new()` requires `AppHandle` — must be created inside `tauri::Builder::setup()` closure
+  - DashMap `get_mut()` returns a `RefMut` that auto-derefs, so methods on the inner value work directly
+  - `tokio::process::Child::start_kill()` sends SIGKILL on Unix (no SIGTERM equivalent in tokio)
+---
+
+## 2026-03-22 - US-004
+- Implemented stream-json parser and status events
+- Files changed: src-tauri/src/agent/parser.rs (full NDJSON parser with ParsedEvent enum), src-tauri/src/agent/types.rs (added AgentStatusEvent), src-tauri/src/agent/manager.rs (stdout reader task with silence timeout, event emission), src-tauri/Cargo.toml (added tokio time feature)
+- **Learnings for future iterations:**
+  - Tauri v2 requires `use tauri::Emitter` to access `app.emit()` — it's a trait, not inherent
+  - `child.stdout.take()` must happen via `processes.get_mut()` after inserting, since `AgentProcess::new` takes ownership of `Child`
+  - `tokio::time::timeout` wrapping `lines.next_line()` works well for silence detection
+  - `rustfmt` is strict about multi-line format! macros — keep short format strings on one line
+  - Parser matches on `value["type"]` field: "message_start" → Working, "content_block_start" with tool_use → ToolUse
+---
+
+## 2026-03-22 - US-005
+- Defined TypeScript agent types matching Rust backend, reactive AgentStore, and Tauri event listeners
+- Files changed: src/types/agent.ts, src/store/AgentStore.ts, src/store/events.ts, src/main.ts
+- **Learnings for future iterations:**
+  - AgentStatus TS type uses discriminated union with `{ type: "X"; data: {...} }` matching Rust `#[serde(tag = "type", content = "data")]`
+  - Variants without data (Starting, Idle) have no `data` field; variants with data (Working, Blocked, Done, Error) have a `data` object
+  - `@tauri-apps/api/event` provides `listen()`, `@tauri-apps/api/core` provides `invoke()`
+  - AgentStore is a singleton (`agentStore`) — import from `src/store/AgentStore.ts`
+  - `initAgentEvents()` must be called at app startup to restore existing agents and subscribe to events
+  - Store's `onChange()` returns an unsubscribe function for cleanup
+---
+
+## 2026-03-22 - US-006
+- Created isometric village tilemap with 5 distinct zones (Forge, Mine, Library, Tavern, Camp)
+- Files changed: src/game/zones.ts (new), src/game/scenes/VillageScene.ts (rewritten)
+- **Learnings for future iterations:**
+  - Isometric projection: `screenX = (tileX - tileY) * 32`, `screenY = (tileX + tileY) * 16`
+  - Zone positions are exported as `ZONE_FORGE`, `ZONE_MINE`, etc. from `src/game/zones.ts` — use these for agent movement targets
+  - `isoToScreen()` and `getZoneAt()` are the key utility functions for coordinate conversion
+  - Tile textures generated programmatically via `Graphics.generateTexture()` — no external assets needed
+  - Depth sorting uses Y coordinate: `sprite.setDepth(y)` ensures correct overlap
+  - Camera drag-to-pan uses pointer events; scroll-to-zoom uses wheel event with Clamp(0.5, 3)
+  - Building markers are placed at zone centers with labels — depth set to `y + 1` to render above ground tiles
+  - Manual browser verification needed (no browser testing tools available)
+---
+
+## 2026-03-22 - US-007
+- Created AgentSprite class extending Phaser.GameObjects.Container with animated sprite, name label, and notification flag
+- Generated programmatic 16x16 pixel spritesheets for 3 creature types (knight, mage, goblin) with 7 animations each (walk, idle, work-forge, work-mine, work-desk, celebrate, sleep)
+- Files changed: src/game/entities/AgentSprite.ts (new)
+- **Learnings for future iterations:**
+  - Phaser `Container.moveTo()` is already defined (reorders children) — use `walkTo()` instead for agent movement
+  - `generateCreatureTextures(scene)` and `createCreatureAnimations(scene)` must be called in the scene's `create()` method before instantiating any AgentSprite
+  - Spritesheet textures are keyed as `{creature}_{anim}` (e.g., "knight_walk") — animations use same key
+  - AgentSprite depth is set to `y + 100` to render above tiles (tiles use raw y for depth)
+  - Container `setSize()` + `setInteractive()` enables click detection on the whole sprite area
+  - Manual browser verification needed (no browser testing tools available)
+---
+
+## 2026-03-22 - US-008
+- Implemented AgentVisualSystem mapping agent status to zone positions, animations, and notifications
+- VillageScene now creates creature textures/animations and subscribes to AgentStore for live sprite sync
+- Files changed: src/game/systems/AgentVisualSystem.ts (new), src/game/scenes/VillageScene.ts (updated)
+- **Learnings for future iterations:**
+  - `statusToZoneAndAnim()` maps each AgentStatus variant to a target zone + animation + notify flag
+  - Blocked agents stay in their last known zone (tracked via `lastZone` map) — all other statuses update the zone
+  - Creature type is deterministic from agent ID (hash-based) so it's consistent across re-renders
+  - When agent needs to move zones, `walkTo()` fires first, then a delayed call plays the target animation after arrival
+  - VillageScene.shutdown() unsubscribes from the store to prevent leaks
+  - `getVisualSystem()` on VillageScene provides access for future UI interactions (click to inspect, etc.)
+  - Manual browser verification needed (no browser testing tools available)
+---
+
+## 2026-03-22 - US-009
+- Built spawn agent panel as HTML overlay positioned over Phaser canvas
+- Toggle button (floating "+" at bottom-right) and keyboard shortcut ("S" key) to open/close
+- Panel has textarea for task, dropdown for model (sonnet/opus/haiku), and Spawn button
+- Invokes `spawn_agent` Tauri command with SpawnRequest payload
+- Dark/fantasy theme with gold (#c9a84c) accents on dark purple (#2a1f3d) background
+- Panel stops pointer/wheel events from propagating to Phaser canvas
+- Files changed: src/ui/SpawnPanel.ts (new), src/main.ts (added SpawnPanel import and init)
+- **Learnings for future iterations:**
+  - UI overlay panels should call `stopPropagation()` on pointerdown and wheel events to prevent Phaser canvas interaction
+  - Check `e.target.tagName` before handling keyboard shortcuts to avoid conflicts when typing in inputs
+  - `invoke("spawn_agent", { request })` — Tauri commands expect named args matching the Rust function parameter names
+  - HTML overlays are created via vanilla DOM manipulation and appended to `document.body` alongside the game container
+  - Manual browser verification needed (no browser testing tools available)
+---
+
+## 2026-03-23 - US-010
+- Built agent details sidebar as HTML overlay on the right side of the screen
+- Click an AgentSprite to open sidebar showing: name, creature type, status (color-coded), elapsed time (live-updating), task description, and Kill Agent button
+- Kill button invokes `kill_agent` Tauri command and closes sidebar
+- Clicking elsewhere on the map (non-drag) or pressing Escape closes sidebar
+- Sidebar updates live when AgentStore changes (status, removal)
+- Dark/fantasy theme matching existing UI panels
+- Files changed: src/ui/AgentSidebar.ts (new), src/game/scenes/VillageScene.ts (updated), src/main.ts (updated)
+- **Learnings for future iterations:**
+  - Use `gameobjectdown` Phaser event to detect clicks on specific interactive game objects (e.g., AgentSprites)
+  - Track `isDragging` flag to distinguish clicks from drag-to-pan — use a small threshold (3px) before setting isDragging=true
+  - `pointerup` callback receives `currentlyOver` array — use it to check if pointer is over a specific game object type
+  - Pass sidebar to VillageScene via `setSidebar()` after scene is active — use `game.events.on("step")` to detect when scene is ready
+  - Sidebar updates from VillageScene's existing `onChange` callback — no need for separate store subscription
+  - `setInterval` for elapsed time display must be cleared on sidebar close to prevent leaks
+  - Manual browser verification needed (no browser testing tools available)
+---
+
+## 2026-03-23 - US-011
+- Built fleet status bar as fixed HTML bar at top of window
+- Displays total agent count and per-status breakdown with colored dots (Working, Starting, Idle, Blocked, Done, Error)
+- Subscribes to AgentStore.onChange for real-time updates
+- Dark/fantasy theme with gold accents matching existing UI
+- Files changed: src/ui/StatusBar.ts (new), src/main.ts (added StatusBar import and init)
+- **Learnings for future iterations:**
+  - StatusBar subscribes directly to agentStore singleton rather than receiving callback from VillageScene — simpler for read-only UI
+  - z-index layering: StatusBar (997) < AgentSidebar (998) < SpawnPanel (999) < SpawnToggle (1000)
+  - StatusBar is 36px tall + 2px border = 38px total — canvas content may need top padding if overlap becomes an issue
+  - Manual browser verification needed (no browser testing tools available)
+---

@@ -128,7 +128,7 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 8,
-      "passes": false,
+      "passes": true,
       "notes": "AnimationName type simplified to 'walk' | 'idle'. DISPLAY_SCALE may need adjustment since HoMM3 heroes are larger than the old 16x16 sprites. Keep CREATURE_TYPES array and CreatureType type for hero assignment."
     },
     {

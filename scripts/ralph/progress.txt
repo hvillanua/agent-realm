@@ -24,9 +24,11 @@ Started: Mon Mar 23 23:41:42 JST 2026
 - AgentVisualSystem lives at `src/game/systems/AgentVisualSystem.ts` — call `sync(agentMap)` to update all sprites
 - VillageScene exposes `getVisualSystem()` for external sprite access (e.g., click handling in US-010)
 - AgentSprite lives at `src/game/entities/AgentSprite.ts` — extends `Phaser.GameObjects.Container`
-- Call `generateCreatureTextures(scene)` and `createCreatureAnimations(scene)` in scene's `create()` before instantiating AgentSprites
+- Call `createHeroAnimations(scene)` in scene's `create()` before instantiating AgentSprites (replaces old generateCreatureTextures/createCreatureAnimations)
 - `walkTo()` not `moveTo()` — Phaser Container already has a `moveTo` method for child ordering
 - 3 creature types: "knight", "mage", "goblin" — use `CREATURE_TYPES` array for random assignment
+- `createHeroAnimations(scene)` must be called before creating AgentSprites; creates `{creature}_idle` and `{creature}_walk` anims
+- AnimationName is `"walk" | "idle"` only — old work-specific animations removed
 - UI overlay panels live in `src/ui/` — use vanilla DOM, append to `document.body`, call `stopPropagation()` on pointer/wheel events
 - Terrain textures preloaded in BootScene with keys `terrain_{type}_{variant}` (e.g., `terrain_grass_3`); 6 types x 8 variants
 - Dark/fantasy theme: gold `#c9a84c`, dark purple `#2a1f3d`, dark bg `#1a1a2e`, muted text `#e0d8c8`, font `monospace`
@@ -276,4 +278,22 @@ Started: Mon Mar 23 23:41:42 JST 2026
   - Direction order: 0=N, 1=NE, 2=E, 3=SE, 4=S, 5=SW, 6=W, 7=NW (HoMM3 convention)
   - Each hero column is a unique hero type — no multi-frame walk animations within columns
   - Import `CreatureType` from AgentSprite.ts (not re-exported elsewhere) for `HERO_COLUMN` typing
+---
+
+## 2026-03-24 - US-008
+- Replaced procedural pixel creature sprites with HoMM3 hero spritesheet frames
+- Removed `generateCreatureTextures()`, `drawCreatureFrame()`, `createCreatureAnimations()`, `CREATURE_COLORS`, `NOTIFY_COLOR`, notify_flag texture
+- New `createHeroAnimations(scene)` creates idle/walk anims per creature type from hero spritesheet
+- AgentSprite now uses `hero-spritesheet` texture with `heroFrameIndex()` for frame selection
+- DISPLAY_SCALE reduced from 2 to 0.5 (96x75 hero frames scaled down to fit 32px tiles)
+- AnimationName simplified to `"walk" | "idle"` — old work-forge/mine/desk/celebrate/sleep removed
+- AgentVisualSystem updated: all statuses now use walk or idle animations only
+- Notification flag system removed (will be replaced by overlay icons in US-009)
+- Files changed: src/game/entities/AgentSprite.ts, src/game/scenes/VillageScene.ts, src/game/systems/AgentVisualSystem.ts
+- **Learnings for future iterations:**
+  - Hero sprites at 96x75 need DISPLAY_SCALE=0.5 to fit the 32px tile grid — about 48x38 display size
+  - Idle animation cycles S and SE directions for subtle bob; walk cycles S/SE/SW for movement feel
+  - `showNotification()`/`hideNotification()` removed — US-009 must implement overlay system without relying on these
+  - `void notify;` used to suppress unused variable warning while keeping the computation for US-009/010
+  - Manual browser verification needed (no browser testing tools available)
 ---

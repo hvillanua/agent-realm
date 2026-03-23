@@ -162,7 +162,7 @@
         "Typecheck passes"
       ],
       "priority": 10,
-      "passes": false,
+      "passes": true,
       "notes": "This is the wiring story that connects the overlay system (US-009) to the existing status mapping. Keep the zone movement logic intact, just simplify animation names and add overlay calls."
     },
     {

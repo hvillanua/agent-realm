@@ -316,3 +316,17 @@ Started: Mon Mar 23 23:41:42 JST 2026
   - Phaser Text renders emoji/unicode fine in modern browsers — no need for bitmap fonts
   - Manual browser verification needed (no browser testing tools available)
 ---
+
+## 2026-03-24 - US-010
+- Verified all acceptance criteria already satisfied by US-009 implementation
+- statusToZoneAndAnim() returns {zone, anim, overlay} with OverlayType
+- applyStatus() calls sprite.setOverlay(overlay) both after walk arrival and immediately
+- AnimationName is "walk" | "idle" only (old work-forge/mine/desk/celebrate/sleep removed in US-008)
+- Zone mapping verified: Bash→Forge, Edit/Write→Library, other→Mine, Idle→Tavern, Starting/Done/Error→Camp
+- Blocked agents stay in last zone via lastZone map
+- Typecheck passes clean
+- Files changed: scripts/ralph/prd.json (mark passes: true)
+- **Learnings for future iterations:**
+  - US-009 implemented overlay wiring ahead of schedule — always check if prior stories already covered acceptance criteria before writing new code
+  - The overlay system is fully functional: statusToZoneAndAnim() → applyStatus() → sprite.setOverlay() pipeline
+---

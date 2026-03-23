@@ -27,24 +27,6 @@ const ZONE_TERRAIN: Record<string, string> = {
 };
 const DEFAULT_TERRAIN = "grass";
 
-/** Building marker colors (slightly lighter than zone ground). */
-const BUILDING_COLORS: Record<string, number> = {
-  Forge: 0xd2691e,
-  Mine: 0xa9a9a9,
-  Library: 0x4a7abf,
-  Tavern: 0xa05aa0,
-  Camp: 0x4a8e4a,
-};
-
-/** Building label text for each zone. */
-const BUILDING_LABELS: Record<string, string> = {
-  Forge: "Forge",
-  Mine: "Mine",
-  Library: "Library",
-  Tavern: "Tavern",
-  Camp: "Camp",
-};
-
 export class VillageScene extends Phaser.Scene {
   private dragStart: { x: number; y: number } | null = null;
   private visualSystem!: AgentVisualSystem;
@@ -162,7 +144,7 @@ export class VillageScene extends Phaser.Scene {
     }
   }
 
-  /** Place building markers and labels at zone centers. */
+  /** Place text labels at zone centers. */
   private createBuildingMarkers(): void {
     for (const [name, [c0, r0, c1, r1]] of Object.entries(ZONE_REGIONS)) {
       const centerCol = Math.floor((c0 + c1) / 2);
@@ -171,20 +153,12 @@ export class VillageScene extends Phaser.Scene {
       const cx = x + TILE_WIDTH / 2;
       const cy = y + TILE_HEIGHT / 2;
 
-      // Colored marker dot
-      const color = BUILDING_COLORS[name] ?? 0xffffff;
-      const g = this.add.graphics();
-      g.fillStyle(color, 0.8);
-      g.fillCircle(cx, cy - 4, 6);
-      g.setDepth(cy + 1);
-
-      // Zone label
-      const label = this.add.text(cx, cy - 18, BUILDING_LABELS[name], {
-        fontSize: "10px",
-        color: "#ffffff",
+      const label = this.add.text(cx, cy, name, {
+        fontSize: "11px",
+        color: "#e0d8c8",
         fontFamily: "monospace",
         stroke: "#000000",
-        strokeThickness: 2,
+        strokeThickness: 3,
       });
       label.setOrigin(0.5, 0.5);
       label.setDepth(cy + 2);

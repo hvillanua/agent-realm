@@ -28,12 +28,12 @@ function statusToZoneAndAnim(status: AgentStatus): {
     case "Working": {
       const tool = status.data.tool;
       if (tool === "Bash") {
-        return { zone: ZONE_FORGE, anim: "work-forge", notify: false };
+        return { zone: ZONE_FORGE, anim: "idle", notify: false };
       }
       if (tool === "Edit" || tool === "Write") {
-        return { zone: ZONE_LIBRARY, anim: "work-desk", notify: false };
+        return { zone: ZONE_LIBRARY, anim: "idle", notify: false };
       }
-      return { zone: ZONE_MINE, anim: "work-mine", notify: false };
+      return { zone: ZONE_MINE, anim: "idle", notify: false };
     }
 
     case "Idle":
@@ -44,10 +44,10 @@ function statusToZoneAndAnim(status: AgentStatus): {
       return { zone: ZONE_CAMP, anim: "idle", notify: true };
 
     case "Done":
-      return { zone: ZONE_CAMP, anim: "celebrate", notify: false };
+      return { zone: ZONE_CAMP, anim: "idle", notify: false };
 
     case "Error":
-      return { zone: ZONE_CAMP, anim: "sleep", notify: false };
+      return { zone: ZONE_CAMP, anim: "idle", notify: false };
   }
 }
 
@@ -139,12 +139,9 @@ export class AgentVisualSystem {
       sprite.playAnimation(anim);
     }
 
-    // Update notification flag
-    if (notify) {
-      sprite.showNotification();
-    } else {
-      sprite.hideNotification();
-    }
+    // Notification flag removed — US-009 will add state overlay icons
+    // `notify` is still computed for future use
+    void notify;
 
     // Track zone for Blocked fallback
     if (status.type !== "Blocked") {

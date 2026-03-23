@@ -9,8 +9,7 @@ import {
   getZoneAt,
 } from "../zones";
 import {
-  generateCreatureTextures,
-  createCreatureAnimations,
+  createHeroAnimations,
   AgentSprite,
 } from "../entities/AgentSprite";
 import { AgentVisualSystem } from "../systems/AgentVisualSystem";
@@ -44,8 +43,7 @@ export class VillageScene extends Phaser.Scene {
     this.setupCamera();
 
     // Set up agent sprite system
-    generateCreatureTextures(this);
-    createCreatureAnimations(this);
+    createHeroAnimations(this);
     this.visualSystem = new AgentVisualSystem(this);
 
     // Subscribe to agent store updates

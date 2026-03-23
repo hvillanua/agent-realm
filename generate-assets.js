@@ -20,8 +20,14 @@ const { generateMageTower } = require('./src/buildings/mage-tower');
 const { generateBarracks } = require('./src/buildings/barracks');
 const { generateMarketplace } = require('./src/buildings/marketplace');
 
+// Hero generators
+const { generateWarrior } = require('./src/heroes/warrior');
+const { generateMage } = require('./src/heroes/mage');
+const { generateRanger } = require('./src/heroes/ranger');
+const { generateHealer } = require('./src/heroes/healer');
+
 // Ensure output directories exist
-const dirs = ['assets/terrain', 'assets/buildings'];
+const dirs = ['assets/terrain', 'assets/buildings', 'assets/heroes'];
 for (const dir of dirs) {
   fs.mkdirSync(path.join(__dirname, dir), { recursive: true });
 }
@@ -64,5 +70,12 @@ saveCanvas(generateMageTower(), 'assets/buildings/mage_tower.png');
 saveCanvas(generateBarracks(), 'assets/buildings/barracks.png');
 saveCanvas(generateMarketplace(), 'assets/buildings/marketplace.png');
 
+// === Hero sprites ===
+console.log('\nHero sprites:');
+saveCanvas(generateWarrior(), 'assets/heroes/warrior.png');
+saveCanvas(generateMage(), 'assets/heroes/mage.png');
+saveCanvas(generateRanger(), 'assets/heroes/ranger.png');
+saveCanvas(generateHealer(), 'assets/heroes/healer.png');
+
 console.log('\nDone! All assets generated in assets/ directory.');
-console.log(`Total: 15 terrain tiles + 8 building sprites = 23 assets`);
+console.log(`Total: 15 terrain tiles + 8 building sprites + 4 hero sprites = 27 assets`);

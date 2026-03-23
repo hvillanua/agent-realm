@@ -120,12 +120,13 @@ function generateBarracks() {
   ctx.closePath();
   ctx.fill();
 
-  // === Windows (multiple, evenly spaced) ===
+  // === Windows (below roof slope, on visible wall faces) ===
+  // Roof bottom edges reach ~topY+25 at center; place windows below that
   for (let i = 0; i < 3; i++) {
-    // Left wall
-    drawWindow(ctx, cx - 52 + i * 16, baseY - 24 + i * 4, 5, 6, false);
-    // Right wall
-    drawWindow(ctx, cx + 12 + i * 14, baseY - 20 - i * 3, 5, 6, false);
+    // Left wall - follow isometric slant (Y increases toward center)
+    drawWindow(ctx, cx - 52 + i * 16, baseY - 18 + i * 4, 5, 6, false);
+    // Right wall - follow isometric slant (Y increases toward center)
+    drawWindow(ctx, cx + 12 + i * 14, baseY - 16 + i * 3, 5, 6, false);
   }
 
   // === Door ===

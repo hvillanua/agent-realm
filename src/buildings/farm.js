@@ -148,8 +148,9 @@ function generateFarm() {
   }
   ctx.restore();
 
-  // Windows
-  drawWindow(ctx, cx - 45, houseTop + 14, 5, 5, true);
+  // Windows (below roof slope, on visible wall faces)
+  // Left roof bottom edge at X=cx-45 is ~houseTop+16; push below
+  drawWindow(ctx, cx - 45, houseTop + 20, 5, 5, true);
   drawWindow(ctx, cx - 8, houseTop + 18, 5, 5, true);
 
   // Door

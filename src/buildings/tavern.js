@@ -158,16 +158,17 @@ function generateTavern() {
   // Smoke
   drawSmoke(ctx, chimX, chimY - 2, 123);
 
-  // === Windows ===
+  // === Windows (below roof slope, on visible wall faces) ===
+  // Left roof bottom edge is ~topY+23 at center; keep windows well below
   // First floor (left wall)
   drawWindow(ctx, cx - 38, baseY - 28, 6, 7, true);
   drawWindow(ctx, cx - 22, baseY - 24, 6, 7, true);
-  // Second floor
-  drawWindow(ctx, cx - 35, topY + 14, 5, 6, true);
+  // Second floor (shifted down to clear roof overhang)
+  drawWindow(ctx, cx - 35, topY + 28, 5, 6, true);
 
   // Right wall windows
   drawWindow(ctx, cx + 15, baseY - 26, 6, 7, true);
-  drawWindow(ctx, cx + 32, baseY - 30, 6, 7, true);
+  drawWindow(ctx, cx + 32, baseY - 22, 6, 7, true);
 
   // === Door ===
   drawDoor(ctx, cx - 5, baseY + 2, 8, 12);

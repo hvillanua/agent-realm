@@ -184,11 +184,12 @@ function generateCastle() {
     ctx.stroke();
   }
 
-  // === Windows ===
-  drawWindow(ctx, cx - 20, keepTop + 25, 5, 6, true);
-  drawWindow(ctx, cx - 28, keepTop + 35, 5, 6, true);
-  drawWindow(ctx, cx + 16, keepTop + 25, 5, 6, true);
-  drawWindow(ctx, cx + 8, keepTop + 35, 5, 6, true);
+  // === Windows (below roof diamond, on visible wall faces) ===
+  // Roof diamond bottom is at keepTop + 40; place windows below that
+  drawWindow(ctx, cx - 28, keepTop + 44, 5, 6, true);
+  drawWindow(ctx, cx - 18, keepTop + 54, 5, 6, true);
+  drawWindow(ctx, cx + 18, keepTop + 44, 5, 6, true);
+  drawWindow(ctx, cx + 8, keepTop + 54, 5, 6, true);
 
   // === Royal banner hanging from front ===
   ctx.fillStyle = palette.castle.banner;

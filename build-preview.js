@@ -23,6 +23,7 @@ function loadAssets(dir) {
 const assets = {
   ...loadAssets('assets/terrain'),
   ...loadAssets('assets/buildings'),
+  ...loadAssets('assets/heroes'),
 };
 
 // Build a JS lookup object literal
@@ -89,6 +90,9 @@ const html = `<!DOCTYPE html>
   <h2>Building Sprites</h2>
   <div class="gallery" id="buildings"></div>
 
+  <h2>Hero Sprites (AI Agents)</h2>
+  <div class="gallery" id="heroes"></div>
+
   <h2>Isometric Grid Preview</h2>
   <div class="iso-grid-wrapper">
     <div class="iso-grid" id="grid"></div>
@@ -131,6 +135,13 @@ ${assetEntries}
       { name: 'Mage Tower',  file: 'assets/buildings/mage_tower.png' },
       { name: 'Barracks',    file: 'assets/buildings/barracks.png' },
       { name: 'Marketplace', file: 'assets/buildings/marketplace.png' },
+    ];
+
+    const heroAssets = [
+      { name: 'Warrior',  file: 'assets/heroes/warrior.png' },
+      { name: 'Mage',     file: 'assets/heroes/mage.png' },
+      { name: 'Ranger',   file: 'assets/heroes/ranger.png' },
+      { name: 'Healer',   file: 'assets/heroes/healer.png' },
     ];
 
     function renderGallery(assets, containerId) {
@@ -192,10 +203,30 @@ ${assetEntries}
         img.style.zIndex = 100 + b.row + b.col;
         grid.appendChild(img);
       }
+
+      // Heroes on the map
+      const heroes = [
+        { file: 'assets/heroes/warrior.png', row: 2, col: 2, offX: 10, offY: -30 },
+        { file: 'assets/heroes/mage.png',    row: 1, col: 3, offX: 20, offY: -30 },
+        { file: 'assets/heroes/ranger.png',  row: 3, col: 4, offX: 10, offY: -30 },
+        { file: 'assets/heroes/healer.png',  row: 4, col: 2, offX: 20, offY: -30 },
+      ];
+
+      for (const h of heroes) {
+        const img = new Image();
+        img.src = src(h.file);
+        const x = 300 + (h.col - h.row) * tileW / 2 + h.offX;
+        const y = 20 + (h.col + h.row) * tileH / 2 + h.offY;
+        img.style.left = x + 'px';
+        img.style.top = y + 'px';
+        img.style.zIndex = 200 + h.row + h.col;
+        grid.appendChild(img);
+      }
     }
 
     renderGallery(terrainAssets, 'terrain');
     renderGallery(buildingAssets, 'buildings');
+    renderGallery(heroAssets, 'heroes');
     renderGrid();
   </script>
 </body>

@@ -104,17 +104,39 @@ function generateWatchtower() {
   // Flag at peak
   drawFlag(ctx, cx, roofPeak + 2, palette.castle.banner, 14);
 
-  // Arrow slit windows
+  // Arrow slit windows - clipped to left wall
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - towerW / 2, baseY - towerH);
+  ctx.lineTo(cx - towerW / 2, baseY);
+  ctx.lineTo(cx, baseY + towerIsoH / 2);
+  ctx.lineTo(cx, baseY - towerH + towerIsoH / 2);
+  ctx.closePath();
+  ctx.clip();
   ctx.fillStyle = '#1a1a20';
   for (let i = 0; i < 4; i++) {
     const wy = baseY - 20 - i * 22;
     ctx.fillRect(cx - 12, wy, 1, 6);
+  }
+  drawWindow(ctx, cx - 13, baseY - towerH + 20, 4, 5, true);
+  ctx.restore();
+
+  // Arrow slits + window - clipped to right wall
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx + towerW / 2, baseY - towerH);
+  ctx.lineTo(cx + towerW / 2, baseY);
+  ctx.lineTo(cx, baseY + towerIsoH / 2);
+  ctx.lineTo(cx, baseY - towerH + towerIsoH / 2);
+  ctx.closePath();
+  ctx.clip();
+  ctx.fillStyle = '#1a1a20';
+  for (let i = 0; i < 4; i++) {
+    const wy = baseY - 20 - i * 22;
     ctx.fillRect(cx + 10, wy - 2, 1, 6);
   }
-
-  // Main window near top
-  drawWindow(ctx, cx - 13, baseY - towerH + 20, 4, 5, true);
   drawWindow(ctx, cx + 8, baseY - towerH + 22, 4, 5, true);
+  ctx.restore();
 
   // Wooden door at base
   ctx.fillStyle = '#1a1a20';

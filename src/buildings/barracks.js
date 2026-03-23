@@ -120,14 +120,34 @@ function generateBarracks() {
   ctx.closePath();
   ctx.fill();
 
-  // === Windows (below roof slope, on visible wall faces) ===
-  // Roof bottom edges reach ~topY+25 at center; place windows below that
+  // === Windows (clipped to visible wall faces) ===
+  // Left wall windows - clip to left wall polygon
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - buildW, topY + 5);
+  ctx.lineTo(cx - buildW, baseY);
+  ctx.lineTo(cx, baseY + isoOff);
+  ctx.lineTo(cx, topY + isoOff + 5);
+  ctx.closePath();
+  ctx.clip();
   for (let i = 0; i < 3; i++) {
-    // Left wall - follow isometric slant (Y increases toward center)
-    drawWindow(ctx, cx - 52 + i * 16, baseY - 18 + i * 4, 5, 6, false);
-    // Right wall - follow isometric slant (Y increases toward center)
-    drawWindow(ctx, cx + 12 + i * 14, baseY - 16 + i * 3, 5, 6, false);
+    drawWindow(ctx, cx - 52 + i * 14, baseY - 18 + i * 4, 5, 6, false);
   }
+  ctx.restore();
+
+  // Right wall windows - clip to right wall polygon
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx + buildW, topY + 5);
+  ctx.lineTo(cx + buildW, baseY);
+  ctx.lineTo(cx, baseY + isoOff);
+  ctx.lineTo(cx, topY + isoOff + 5);
+  ctx.closePath();
+  ctx.clip();
+  for (let i = 0; i < 3; i++) {
+    drawWindow(ctx, cx + 18 + i * 14, baseY - 16 + i * 3, 5, 6, false);
+  }
+  ctx.restore();
 
   // === Door ===
   drawDoor(ctx, cx - 4, baseY + 5, 8, 12);

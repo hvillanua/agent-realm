@@ -184,12 +184,32 @@ function generateCastle() {
     ctx.stroke();
   }
 
-  // === Windows (below roof diamond, on visible wall faces) ===
-  // Roof diamond bottom is at keepTop + 40; place windows below that
-  drawWindow(ctx, cx - 28, keepTop + 44, 5, 6, true);
-  drawWindow(ctx, cx - 18, keepTop + 54, 5, 6, true);
-  drawWindow(ctx, cx + 18, keepTop + 44, 5, 6, true);
-  drawWindow(ctx, cx + 8, keepTop + 54, 5, 6, true);
+  // === Windows (clipped to visible wall faces) ===
+  // Left wall windows - clip to left wall polygon
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - 40, keepTop + 10);
+  ctx.lineTo(cx - 40, baseY);
+  ctx.lineTo(cx, baseY + 20);
+  ctx.lineTo(cx, keepTop + 30);
+  ctx.closePath();
+  ctx.clip();
+  drawWindow(ctx, cx - 32, keepTop + 44, 5, 6, true);
+  drawWindow(ctx, cx - 26, keepTop + 54, 5, 6, true);
+  ctx.restore();
+
+  // Right wall windows - clip to right wall polygon
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx + 40, keepTop + 10);
+  ctx.lineTo(cx + 40, baseY);
+  ctx.lineTo(cx, baseY + 20);
+  ctx.lineTo(cx, keepTop + 30);
+  ctx.closePath();
+  ctx.clip();
+  drawWindow(ctx, cx + 26, keepTop + 44, 5, 6, true);
+  drawWindow(ctx, cx + 20, keepTop + 54, 5, 6, true);
+  ctx.restore();
 
   // === Royal banner hanging from front ===
   ctx.fillStyle = palette.castle.banner;

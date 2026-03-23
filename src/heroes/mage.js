@@ -42,6 +42,40 @@ function generateMage() {
   ctx.closePath();
   ctx.fill();
 
+  // === Chest area (V-neck robe opening with inner tunic) ===
+  // Inner tunic visible through V-neck opening
+  ctx.fillStyle = '#4848c0';
+  ctx.beginPath();
+  ctx.moveTo(cx - 3, bodyTop + 6);
+  ctx.lineTo(cx, bodyTop + 14);
+  ctx.lineTo(cx + 3, bodyTop + 6);
+  ctx.closePath();
+  ctx.fill();
+
+  // Robe lapel edges
+  ctx.strokeStyle = '#2020a0';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx - 3, bodyTop + 6);
+  ctx.lineTo(cx, bodyTop + 14);
+  ctx.lineTo(cx + 3, bodyTop + 6);
+  ctx.stroke();
+
+  // Brooch/clasp at V-neck point
+  ctx.fillStyle = palette.metal.gold;
+  ctx.fillRect(cx - 1, bodyTop + 12, 2, 2);
+  ctx.fillStyle = palette.magic.crystal;
+  ctx.fillRect(cx, bodyTop + 12, 1, 1);
+
+  // Chest rune embroidery
+  ctx.fillStyle = palette.magic.rune;
+  ctx.globalAlpha = 0.5;
+  ctx.fillRect(cx - 5, bodyTop + 10, 2, 1);
+  ctx.fillRect(cx + 3, bodyTop + 10, 2, 1);
+  ctx.fillRect(cx - 4, bodyTop + 12, 1, 1);
+  ctx.fillRect(cx + 4, bodyTop + 12, 1, 1);
+  ctx.globalAlpha = 1;
+
   // Robe bottom flare
   ctx.fillStyle = '#3030a0';
   ctx.beginPath();
@@ -62,10 +96,10 @@ function generateMage() {
 
   // Sash/belt
   ctx.fillStyle = palette.metal.gold;
-  ctx.fillRect(cx - 7, bodyTop + 14, 14, 2);
+  ctx.fillRect(cx - 7, bodyTop + 16, 14, 2);
   // Belt gem
   ctx.fillStyle = palette.magic.crystal;
-  ctx.fillRect(cx - 1, bodyTop + 13, 3, 3);
+  ctx.fillRect(cx - 1, bodyTop + 15, 3, 3);
 
   // === Arms/sleeves ===
   // Left arm (holding staff closer to body)
@@ -140,13 +174,13 @@ function generateMage() {
   ctx.fillRect(cx - 3, headY - 4, 1, 1);
   ctx.fillRect(cx + 1, headY - 4, 1, 1);
 
-  // Beard (long, wizardly)
+  // Beard (trimmed shorter so chest details show)
   ctx.fillStyle = '#a0a0b0';
   ctx.beginPath();
   ctx.moveTo(cx - 3, headY - 1);
-  ctx.lineTo(cx - 2, headY + 8);
-  ctx.lineTo(cx, headY + 10);
-  ctx.lineTo(cx + 2, headY + 8);
+  ctx.lineTo(cx - 2, headY + 4);
+  ctx.lineTo(cx, headY + 6);
+  ctx.lineTo(cx + 2, headY + 4);
   ctx.lineTo(cx + 3, headY - 1);
   ctx.closePath();
   ctx.fill();

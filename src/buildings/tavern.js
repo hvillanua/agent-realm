@@ -158,17 +158,35 @@ function generateTavern() {
   // Smoke
   drawSmoke(ctx, chimX, chimY - 2, 123);
 
-  // === Windows (below roof slope, on visible wall faces) ===
-  // Left roof bottom edge is ~topY+23 at center; keep windows well below
-  // First floor (left wall)
-  drawWindow(ctx, cx - 38, baseY - 28, 6, 7, true);
-  drawWindow(ctx, cx - 22, baseY - 24, 6, 7, true);
-  // Second floor (shifted down to clear roof overhang)
-  drawWindow(ctx, cx - 35, topY + 28, 5, 6, true);
+  // === Windows (clipped to visible wall faces) ===
+  // Left wall windows - clip to left wall polygon
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - buildW, topY + 5);
+  ctx.lineTo(cx - buildW, baseY);
+  ctx.lineTo(cx, baseY + isoOff);
+  ctx.lineTo(cx, topY + isoOff + 5);
+  ctx.closePath();
+  ctx.clip();
+  // First floor
+  drawWindow(ctx, cx - 40, baseY - 28, 6, 7, true);
+  drawWindow(ctx, cx - 28, baseY - 24, 6, 7, true);
+  // Second floor
+  drawWindow(ctx, cx - 38, topY + 28, 5, 6, true);
+  ctx.restore();
 
-  // Right wall windows
-  drawWindow(ctx, cx + 15, baseY - 26, 6, 7, true);
-  drawWindow(ctx, cx + 32, baseY - 22, 6, 7, true);
+  // Right wall windows - clip to right wall polygon
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx + buildW, topY + 5);
+  ctx.lineTo(cx + buildW, baseY);
+  ctx.lineTo(cx, baseY + isoOff);
+  ctx.lineTo(cx, topY + isoOff + 5);
+  ctx.closePath();
+  ctx.clip();
+  drawWindow(ctx, cx + 22, baseY - 26, 6, 7, true);
+  drawWindow(ctx, cx + 36, baseY - 22, 6, 7, true);
+  ctx.restore();
 
   // === Door ===
   drawDoor(ctx, cx - 5, baseY + 2, 8, 12);

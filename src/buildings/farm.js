@@ -148,10 +148,30 @@ function generateFarm() {
   }
   ctx.restore();
 
-  // Windows (below roof slope, on visible wall faces)
-  // Left roof bottom edge at X=cx-45 is ~houseTop+16; push below
+  // Windows (clipped to visible wall faces)
+  // Left wall - clip to left wall polygon
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - 55, houseTop + 5);
+  ctx.lineTo(cx - 55, baseY);
+  ctx.lineTo(cx - 25, baseY + 15);
+  ctx.lineTo(cx - 25, houseTop + 20);
+  ctx.closePath();
+  ctx.clip();
   drawWindow(ctx, cx - 45, houseTop + 20, 5, 5, true);
+  ctx.restore();
+
+  // Right wall - clip to right wall polygon
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx + 5, houseTop + 5);
+  ctx.lineTo(cx + 5, baseY);
+  ctx.lineTo(cx - 25, baseY + 15);
+  ctx.lineTo(cx - 25, houseTop + 20);
+  ctx.closePath();
+  ctx.clip();
   drawWindow(ctx, cx - 8, houseTop + 18, 5, 5, true);
+  ctx.restore();
 
   // Door
   drawDoor(ctx, cx - 28, baseY + 3, 6, 10);

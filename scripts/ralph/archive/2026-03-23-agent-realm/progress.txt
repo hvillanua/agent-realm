@@ -1,0 +1,33 @@
+# Ralph Progress Log
+Started: Mon Mar 23 2026
+
+## Codebase Patterns
+- Vite 8 requires `esbuild` as an explicit dev dependency (not bundled)
+- Tauri v2 system deps needed on Linux: `pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf`
+- Frontend source lives in `src/`, Rust backend in `src-tauri/src/`
+- Phaser scenes are in `src/game/scenes/`
+- Use `npx tsc --noEmit` for TypeScript typecheck
+- Tauri v2 uses `lib.rs` with `run()` function + `main.rs` entry point pattern
+- Rust agent module lives at `src-tauri/src/agent/` with mod.rs re-exporting submodules
+- `cargo check` fails without system deps; use `rustfmt --edition 2021 --check` as a syntax/formatting validation fallback
+- Tauri async commands use `Arc<Mutex<AgentManager>>` as managed state (SharedAgentManager type alias)
+- Source `$HOME/.cargo/env` before running any cargo/rustc commands
+- Tauri v2 event emission uses `tauri::Emitter` trait — must `use tauri::Emitter` explicitly
+- Frontend TS types are in `src/types/agent.ts`; AgentStore singleton in `src/store/AgentStore.ts`
+- Import `agentStore` from `src/store/AgentStore` and call `onChange()` to react to agent state changes
+- Zone positions exported from `src/game/zones.ts` as ZONE_FORGE, ZONE_MINE, ZONE_LIBRARY, ZONE_TAVERN, ZONE_CAMP
+- AgentVisualSystem lives at `src/game/systems/AgentVisualSystem.ts` — call `sync(agentMap)` to update all sprites
+- AgentSprite lives at `src/game/entities/AgentSprite.ts` — extends `Phaser.GameObjects.Container`
+- `walkTo()` not `moveTo()` — Phaser Container already has a `moveTo` method for child ordering
+- 3 creature types: "knight", "mage", "goblin" — use `CREATURE_TYPES` array for assignment
+- UI overlay panels live in `src/ui/` — use vanilla DOM, append to `document.body`, call `stopPropagation()` on pointer/wheel events
+- Dark/fantasy theme: gold `#c9a84c`, dark purple `#2a1f3d`, dark bg `#1a1a2e`, muted text `#e0d8c8`, font `monospace`
+- Use `gameobjectdown` Phaser event to detect clicks on interactive game objects
+- Vite serves files from `public/` as static assets at the root URL path
+- HoMM3 terrain tiles are 32x32px PNGs in public/assets/terrain/{type}/
+- HoMM3 hero spritesheet is 4320x1350 RGBA PNG at public/assets/heroes/hero-spritesheet.png
+- Terrain source files: tgrb=grass, tdtb=dirt, tsab=sand, tsnb=snow, tvlb=lava, rocktl=rock (in /mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Miscellaneous - Terrains/bg/)
+- Hero source file: /mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Heroes - Heroes Adventure.png
+
+---
+

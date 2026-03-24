@@ -1,3 +1,8 @@
 node_modules/
 dist/
 src-tauri/target/
+
+# Generated sprite assets (regenerate with build scripts, see README)
+public/assets/tilesets/terrain.png
+public/assets/tilesets/tile-index.json
+public/assets/heroes/hero-spritesheet.png

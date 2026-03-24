@@ -135,7 +135,9 @@ function main() {
     tilesets: [
       {
         firstgid: FIRSTGID,
-        source: "../tilesets/terrain.tsj",
+        // Embed tileset data inline — Phaser 3 doesn't resolve external .tsj references
+        ...JSON.parse(fs.readFileSync(path.join(tilesetDir, "terrain.tsj"), "utf-8")),
+        image: "../tilesets/terrain.png",
       },
     ],
     tilewidth: TILE_SIZE,

@@ -6,8 +6,8 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const SOURCE_DIR =
-  "/mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Miscellaneous - Terrains/bg/";
+const SOURCE_DIR = process.argv.find((a) => a.startsWith("--source="))?.split("=")[1]
+  ?? "/mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Miscellaneous - Terrains/bg/";
 const OUT_DIR = path.resolve(__dirname, "../public/assets/tilesets");
 
 const TILE_SIZE = 32;

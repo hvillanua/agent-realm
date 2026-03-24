@@ -2,11 +2,8 @@ import Phaser from "phaser";
 import {
   TILE_WIDTH,
   TILE_HEIGHT,
-  MAP_COLS,
-  MAP_ROWS,
   ZONE_REGIONS,
   tileToScreen,
-  getZoneAt,
 } from "../zones";
 import {
   createHeroAnimations,
@@ -16,17 +13,8 @@ import { AgentVisualSystem } from "../systems/AgentVisualSystem";
 import { agentStore } from "../../store/AgentStore";
 import { AgentSidebar } from "../../ui/AgentSidebar";
 
-/** Map zone names to HoMM3 terrain types for tile rendering. */
-const ZONE_TERRAIN: Record<string, string> = {
-  Forge: "lava",
-  Mine: "rock",
-  Library: "snow",
-  Tavern: "sand",
-  Camp: "dirt",
-};
-const DEFAULT_TERRAIN = "grass";
-
 export class VillageScene extends Phaser.Scene {
+  private map!: Phaser.Tilemaps.Tilemap;
   private dragStart: { x: number; y: number } | null = null;
   private visualSystem!: AgentVisualSystem;
   private storeUnsubscribe: (() => void) | null = null;
@@ -125,21 +113,12 @@ export class VillageScene extends Phaser.Scene {
     }
   }
 
-  /** Place terrain tiles across the entire map grid using HoMM3 PNGs. */
+  /** Render the Tiled JSON map with the terrain tileset atlas. */
   private createTilemap(): void {
-    for (let row = 0; row < MAP_ROWS; row++) {
-      for (let col = 0; col < MAP_COLS; col++) {
-        const zone = getZoneAt(col, row);
-        const terrain = zone ? (ZONE_TERRAIN[zone] ?? DEFAULT_TERRAIN) : DEFAULT_TERRAIN;
-        const variant = (col * 7 + row * 13) % 8;
-        const textureKey = `terrain_${terrain}_${variant}`;
-        const { x, y } = tileToScreen(col, row);
-
-        const tile = this.add.image(x, y, textureKey);
-        tile.setOrigin(0, 0);
-        tile.setDepth(y);
-      }
-    }
+    const map = this.make.tilemap({ key: "village-map" });
+    const tileset = map.addTilesetImage("terrain", "terrain-tileset");
+    map.createLayer("Terrain", tileset!, 0, 0);
+    this.map = map;
   }
 
   /** Place text labels at zone centers. */
@@ -167,9 +146,9 @@ export class VillageScene extends Phaser.Scene {
   private setupCamera(): void {
     const cam = this.cameras.main;
 
-    // Square grid world bounds
-    const worldW = MAP_COLS * TILE_WIDTH;
-    const worldH = MAP_ROWS * TILE_HEIGHT;
+    // World bounds from Tiled map dimensions
+    const worldW = this.map.widthInPixels;
+    const worldH = this.map.heightInPixels;
     const padding = 100;
 
     cam.setBounds(-padding, -padding, worldW + padding * 2, worldH + padding * 2);

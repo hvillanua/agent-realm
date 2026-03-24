@@ -1,10 +1,5 @@
 import Phaser from "phaser";
-import {
-  TILE_WIDTH,
-  TILE_HEIGHT,
-  ZONE_REGIONS,
-  tileToScreen,
-} from "../zones";
+import { zoneRegistry } from "../zones";
 import {
   createHeroAnimations,
   AgentSprite,
@@ -119,18 +114,17 @@ export class VillageScene extends Phaser.Scene {
     const tileset = map.addTilesetImage("terrain", "terrain-tileset");
     map.createLayer("Terrain", tileset!, 0, 0);
     this.map = map;
+
+    // Parse zone positions from the Tiled "Zones" object layer
+    zoneRegistry.init(map);
   }
 
   /** Place text labels at zone centers. */
   private createBuildingMarkers(): void {
-    for (const [name, [c0, r0, c1, r1]] of Object.entries(ZONE_REGIONS)) {
-      const centerCol = Math.floor((c0 + c1) / 2);
-      const centerRow = Math.floor((r0 + r1) / 2);
-      const { x, y } = tileToScreen(centerCol, centerRow);
-      const cx = x + TILE_WIDTH / 2;
-      const cy = y + TILE_HEIGHT / 2;
+    for (const name of zoneRegistry.getNames()) {
+      const { x, y } = zoneRegistry.getCenter(name);
 
-      const label = this.add.text(cx, cy, name, {
+      const label = this.add.text(x, y, name, {
         fontSize: "11px",
         color: "#e0d8c8",
         fontFamily: "monospace",
@@ -138,7 +132,7 @@ export class VillageScene extends Phaser.Scene {
         strokeThickness: 3,
       });
       label.setOrigin(0.5, 0.5);
-      label.setDepth(cy + 2);
+      label.setDepth(y + 2);
     }
   }
 

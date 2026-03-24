@@ -7,14 +7,7 @@ import {
   CreatureType,
 } from "../entities/AgentSprite";
 import { OverlayType } from "../entities/StateOverlay";
-import {
-  ZONE_FORGE,
-  ZONE_MINE,
-  ZONE_LIBRARY,
-  ZONE_TAVERN,
-  ZONE_CAMP,
-  ZonePosition,
-} from "../zones";
+import { zoneRegistry, ZonePosition } from "../zones";
 
 /** Maps an AgentStatus to a target zone, animation, and overlay icon. */
 function statusToZoneAndAnim(status: AgentStatus): {
@@ -24,31 +17,31 @@ function statusToZoneAndAnim(status: AgentStatus): {
 } {
   switch (status.type) {
     case "Starting":
-      return { zone: ZONE_CAMP, anim: "walk", overlay: "none" };
+      return { zone: zoneRegistry.getCenter("Camp"), anim: "walk", overlay: "none" };
 
     case "Working": {
       const tool = status.data.tool;
       if (tool === "Bash") {
-        return { zone: ZONE_FORGE, anim: "idle", overlay: "hammer" };
+        return { zone: zoneRegistry.getCenter("Forge"), anim: "idle", overlay: "hammer" };
       }
       if (tool === "Edit" || tool === "Write") {
-        return { zone: ZONE_LIBRARY, anim: "idle", overlay: "quill" };
+        return { zone: zoneRegistry.getCenter("Library"), anim: "idle", overlay: "quill" };
       }
-      return { zone: ZONE_MINE, anim: "idle", overlay: "pickaxe" };
+      return { zone: zoneRegistry.getCenter("Mine"), anim: "idle", overlay: "pickaxe" };
     }
 
     case "Idle":
-      return { zone: ZONE_TAVERN, anim: "idle", overlay: "hourglass" };
+      return { zone: zoneRegistry.getCenter("Tavern"), anim: "idle", overlay: "hourglass" };
 
     case "Blocked":
       // Stay in current zone handled by caller; default to Camp
-      return { zone: ZONE_CAMP, anim: "idle", overlay: "blocked" };
+      return { zone: zoneRegistry.getCenter("Camp"), anim: "idle", overlay: "blocked" };
 
     case "Done":
-      return { zone: ZONE_CAMP, anim: "idle", overlay: "star" };
+      return { zone: zoneRegistry.getCenter("Camp"), anim: "idle", overlay: "star" };
 
     case "Error":
-      return { zone: ZONE_CAMP, anim: "idle", overlay: "sleep" };
+      return { zone: zoneRegistry.getCenter("Camp"), anim: "idle", overlay: "sleep" };
   }
 }
 
@@ -96,15 +89,16 @@ export class AgentVisualSystem {
       if (!sprite) {
         // New agent — create sprite at Camp
         const creature = creatureFromId(id);
+        const camp = zoneRegistry.getCenter("Camp");
         sprite = new AgentSprite(
           this.scene,
-          ZONE_CAMP.x,
-          ZONE_CAMP.y,
+          camp.x,
+          camp.y,
           state.name,
           creature,
         );
         this.sprites.set(id, sprite);
-        this.lastZone.set(id, ZONE_CAMP);
+        this.lastZone.set(id, camp);
       }
 
       this.applyStatus(id, sprite, state.status);

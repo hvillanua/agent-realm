@@ -1,20 +1,16 @@
-/** Zone definitions for the square-grid village map. */
+/** Zone definitions for the village map, parsed from Tiled object layers. */
+
+import Phaser from "phaser";
 
 export interface ZonePosition {
-  /** Center tile X coordinate */
-  tileX: number;
-  /** Center tile Y coordinate */
-  tileY: number;
-  /** Pixel X (computed from tileX/tileY at runtime) */
+  /** Pixel X center of the zone */
   x: number;
-  /** Pixel Y (computed from tileX/tileY at runtime) */
+  /** Pixel Y center of the zone */
   y: number;
 }
 
 export const TILE_WIDTH = 32;
 export const TILE_HEIGHT = 32;
-export const MAP_COLS = 16;
-export const MAP_ROWS = 16;
 
 /** Convert tile coords to screen pixel coords (square grid). */
 export function tileToScreen(
@@ -27,35 +23,49 @@ export function tileToScreen(
   };
 }
 
-/** Zone regions on the tile grid: [startCol, startRow, endCol, endRow] (inclusive). */
-export const ZONE_REGIONS: Record<string, [number, number, number, number]> = {
-  Forge: [1, 1, 4, 4],
-  Mine: [11, 1, 14, 4],
-  Library: [1, 8, 4, 11],
-  Tavern: [7, 6, 10, 9],
-  Camp: [11, 11, 14, 14],
-};
+/**
+ * Registry that parses zone rectangles from a Tiled map's "Zones" object layer.
+ * Singleton — call init() once after creating the tilemap, then use getCenter().
+ */
+export class ZoneRegistry {
+  private zones: Map<string, ZonePosition> = new Map();
+  private initialized = false;
 
-function zoneCenter(name: string): ZonePosition {
-  const [c0, r0, c1, r1] = ZONE_REGIONS[name];
-  const tileX = Math.floor((c0 + c1) / 2);
-  const tileY = Math.floor((r0 + r1) / 2);
-  const { x, y } = tileToScreen(tileX, tileY);
-  return { tileX, tileY, x, y };
-}
-
-export const ZONE_FORGE: ZonePosition = zoneCenter("Forge");
-export const ZONE_MINE: ZonePosition = zoneCenter("Mine");
-export const ZONE_LIBRARY: ZonePosition = zoneCenter("Library");
-export const ZONE_TAVERN: ZonePosition = zoneCenter("Tavern");
-export const ZONE_CAMP: ZonePosition = zoneCenter("Camp");
-
-/** Look up which zone a tile belongs to, or null. */
-export function getZoneAt(col: number, row: number): string | null {
-  for (const [name, [c0, r0, c1, r1]] of Object.entries(ZONE_REGIONS)) {
-    if (col >= c0 && col <= c1 && row >= r0 && row <= r1) {
-      return name;
+  /** Parse zone rectangles from the Tiled "Zones" object layer. */
+  init(map: Phaser.Tilemaps.Tilemap): void {
+    const objectLayer = map.getObjectLayer("Zones");
+    if (!objectLayer) {
+      throw new Error('Tiled map missing "Zones" object layer');
     }
+
+    this.zones.clear();
+    for (const obj of objectLayer.objects) {
+      if (obj.name && obj.width && obj.height) {
+        this.zones.set(obj.name, {
+          x: (obj.x ?? 0) + obj.width / 2,
+          y: (obj.y ?? 0) + obj.height / 2,
+        });
+      }
+    }
+    this.initialized = true;
   }
-  return null;
+
+  /** Get the center pixel position of a named zone. */
+  getCenter(zoneName: string): ZonePosition {
+    if (!this.initialized) {
+      throw new Error("ZoneRegistry.init() must be called before getCenter()");
+    }
+    const pos = this.zones.get(zoneName);
+    if (!pos) {
+      throw new Error(`Zone "${zoneName}" not found in registry. Available: ${[...this.zones.keys()].join(", ")}`);
+    }
+    return pos;
+  }
+
+  /** Get all registered zone names. */
+  getNames(): string[] {
+    return [...this.zones.keys()];
+  }
 }
+
+export const zoneRegistry = new ZoneRegistry();

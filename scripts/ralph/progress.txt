@@ -89,3 +89,14 @@ Started: Tue Mar 24 21:35:40 JST 2026
   - `zoneRegistry.init(map)` must be called before `createBuildingMarkers()` and before any AgentVisualSystem.sync() calls
   - Tiled object layer object `x`/`y` can be undefined in Phaser types — use `(obj.x ?? 0)` to handle this
 ---
+
+## 2026-03-24 - US-007
+- Deleted 48 old individual terrain PNGs from public/assets/terrain/{grass,dirt,sand,snow,lava,rock}/
+- Verified no remaining references to `terrain_${type}_${variant}` texture keys in source
+- Verified no remaining references to removed constants (ZONE_REGIONS, ZONE_TERRAIN, DEFAULT_TERRAIN, getZoneAt, ZONE_FORGE, etc.)
+- Typecheck passes, vite build passes
+- Files changed: deleted public/assets/terrain/ (48 PNGs)
+- **Learnings for future iterations:**
+  - Previous stories (US-003 through US-006) already cleaned up all code references — this was purely an asset deletion task
+  - The PRD references in scripts/ralph/ still mention old paths but those are documentation only, not runtime references
+---

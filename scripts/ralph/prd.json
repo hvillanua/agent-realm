@@ -121,7 +121,7 @@
         "Application runs without console errors"
       ],
       "priority": 7,
-      "passes": false,
+      "passes": true,
       "notes": "Most removals happen in earlier stories. This is a final sweep to catch anything missed. Use grep to verify no stale references remain."
     }
   ]

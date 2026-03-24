@@ -1,0 +1,128 @@
+{
+  "project": "Agent Realm",
+  "branchName": "ralph/tiled-map-import",
+  "description": "Replace procedural map generation with Tiled editor maps using full HoMM3 terrain tileset, zone object layers, and decoration support",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Create terrain tileset atlas build script",
+      "description": "As a developer, I need a script that packs all 802 HoMM3 terrain tiles into a single atlas PNG with a Tiled-compatible tileset definition.",
+      "acceptanceCriteria": [
+        "Node.js script at scripts/build-tileset.ts uses sharp to read all PNGs from /mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Miscellaneous - Terrains/bg/",
+        "Outputs atlas PNG at public/assets/tilesets/terrain.png packed in a 32-column grid (32x32 per cell, ~1024x832px)",
+        "Outputs Tiled JSON tileset file at public/assets/tilesets/terrain.tsj with tilewidth:32, tileheight:32, sequential tile IDs, and image reference to terrain.png",
+        "Tiles grouped by terrain type prefix (all grass tgrb tiles together, then dirt trdd, snow tsnb, sand tsab, lava tvlb, etc.) for easy browsing in Tiled",
+        "A tile-index.json mapping file is generated listing each tile ID to its original HoMM3 filename",
+        "Script can be run with: npx tsx scripts/build-tileset.ts",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": "Source tiles at /mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Miscellaneous - Terrains/bg/ — 802 PNGs, all 32x32. Prefix meanings: tgrb/d/m/s=grass, trdd/g=dirt, tsnb/d/m/s=snow, tsab=sand, tvlb/d/m/s=volcanic/lava, tswb/d/m/s=swamp, tsub/d/m/s=subterranean, trob/d/m/s=rough, watrtl=water, clrrvr/icyrvr/lavrvr/mudrvr=rivers, Tshrc/e=shores, rocktl=rock, EDG=edges, TRDC=transitions. Use sharp npm package. Install as devDependency if not present."
+    },
+    {
+      "id": "US-002",
+      "title": "Generate initial village map JSON for Tiled",
+      "description": "As a developer, I need a Tiled-compatible JSON map file with terrain and zone layers so Phaser can load it, since we cannot run the Tiled GUI editor from CLI.",
+      "acceptanceCriteria": [
+        "Script at scripts/build-village-map.ts generates public/assets/maps/village.json in Tiled JSON format",
+        "Map is orthogonal, 16x16 tiles, 32x32 tile size",
+        "Contains a 'Terrain' tile layer with tile GIDs referencing the terrain tileset from US-001",
+        "Terrain layer paints: grass as default, lava tiles in Forge zone (cols 1-4, rows 1-4), rock in Mine zone (cols 11-14, rows 1-4), snow in Library zone (cols 1-4, rows 8-11), sand in Tavern zone (cols 7-10, rows 6-9), dirt in Camp zone (cols 11-14, rows 11-14)",
+        "Contains a 'Zones' object layer with 5 rectangle objects named Forge, Mine, Library, Tavern, Camp with correct pixel coordinates matching the zone tile regions",
+        "The tileset reference in the JSON uses 'terrain' as the name and references '../tilesets/terrain.tsj' or embeds the tileset",
+        "Script can be run with: npx tsx scripts/build-village-map.ts",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "Since we can't run the Tiled GUI editor in CLI, generate the JSON programmatically. The Tiled JSON format is well-documented. The map references the tileset from US-001. Tile GIDs in the data array are 1-indexed (0 = empty). To select the right tiles from the atlas, use the tile-index.json from US-001 to find tile IDs for each terrain type prefix. The map can later be opened and refined in Tiled GUI by the user."
+    },
+    {
+      "id": "US-003",
+      "title": "Update BootScene to load Tiled map and tileset",
+      "description": "As a developer, I need BootScene to load the Tiled JSON map and tileset atlas instead of 48 individual terrain PNGs.",
+      "acceptanceCriteria": [
+        "BootScene.preload() calls this.load.tilemapTiledJSON('village-map', 'assets/maps/village.json')",
+        "BootScene.preload() calls this.load.image('terrain-tileset', 'assets/tilesets/terrain.png')",
+        "Old for-loop loading 48 individual terrain PNGs (terrain_{type}_{variant}) removed",
+        "TERRAIN_TYPES and TERRAIN_VARIANTS constants removed from BootScene",
+        "Hero spritesheet loading unchanged",
+        "Loading progress text still displayed during preload",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": "The tileset image key 'terrain-tileset' is what Phaser uses internally. The tileset name inside the Tiled JSON (from US-002) must match what's passed as the first arg to map.addTilesetImage() in VillageScene. Keep hero spritesheet and animation code as-is."
+    },
+    {
+      "id": "US-004",
+      "title": "Replace procedural tilemap with Tiled JSON rendering",
+      "description": "As a user, I want the village map rendered from the Tiled-designed map so terrain looks richer with proper tile variety.",
+      "acceptanceCriteria": [
+        "VillageScene.createTilemap() body replaced with: const map = this.make.tilemap({ key: 'village-map' }); const tileset = map.addTilesetImage('terrain', 'terrain-tileset'); map.createLayer('Terrain', tileset, 0, 0);",
+        "The Phaser.Tilemaps.Tilemap object stored as a class property (this.map) for later use by zone parsing",
+        "Old 16x16 loop with zone-to-terrain mapping and variant selection removed",
+        "ZONE_TERRAIN and DEFAULT_TERRAIN constants removed from VillageScene",
+        "Camera bounds updated to use map.widthInPixels and map.heightInPixels",
+        "Map renders correctly showing different terrain types per zone area",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": "The tileset name passed to addTilesetImage() must match the 'name' field in the tileset definition inside village.json. If the tileset is embedded, it's in map.tilesets[0].name. If external (.tsj), it's the 'name' field in the TSJ file."
+    },
+    {
+      "id": "US-005",
+      "title": "Create ZoneRegistry to parse zones from Tiled object layer",
+      "description": "As a developer, I need a ZoneRegistry singleton that reads zone rectangles from the Tiled map's object layer at runtime.",
+      "acceptanceCriteria": [
+        "New ZoneRegistry class in src/game/zones.ts with init(map: Phaser.Tilemaps.Tilemap) and getCenter(zoneName: string): ZonePosition methods",
+        "init() reads map.getObjectLayer('Zones') and parses rectangle objects into zone centers (pixel coords: x + width/2, y + height/2)",
+        "Exported singleton instance: export const zoneRegistry = new ZoneRegistry()",
+        "ZONE_REGIONS hardcoded record removed",
+        "Old ZONE_FORGE, ZONE_MINE, ZONE_LIBRARY, ZONE_TAVERN, ZONE_CAMP constants removed",
+        "tileToScreen(), TILE_WIDTH, TILE_HEIGHT, MAP_COLS, MAP_ROWS, ZonePosition type kept",
+        "VillageScene calls zoneRegistry.init(this.map) after tilemap creation",
+        "Typecheck passes"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": "Pattern follows agentStore singleton in src/store/AgentStore.ts. Tiled object layer objects have: name (string), x, y, width, height (all in pixels). Zone center = (x + width/2, y + height/2). The getCenter method should throw a clear error if called before init() or if zone name not found."
+    },
+    {
+      "id": "US-006",
+      "title": "Wire AgentVisualSystem and building markers to ZoneRegistry",
+      "description": "As a developer, I need AgentVisualSystem and VillageScene building markers to use ZoneRegistry instead of hardcoded zone constants.",
+      "acceptanceCriteria": [
+        "AgentVisualSystem imports zoneRegistry instead of ZONE_FORGE, ZONE_MINE, ZONE_LIBRARY, ZONE_TAVERN, ZONE_CAMP",
+        "statusToZoneAndAnim() uses zoneRegistry.getCenter('Forge'), zoneRegistry.getCenter('Mine'), etc.",
+        "Initial agent spawn position uses zoneRegistry.getCenter('Camp')",
+        "createBuildingMarkers() in VillageScene reads zone names and positions from zoneRegistry",
+        "All 5 zones correctly receive agents based on status (same routing logic as before)",
+        "Blocked agents still stay in their last zone",
+        "Typecheck passes"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": "This is pure wiring — replace constant imports with zoneRegistry.getCenter() calls. The routing logic (which status maps to which zone) stays identical. lastZone map in AgentVisualSystem still works since it stores ZonePosition values."
+    },
+    {
+      "id": "US-007",
+      "title": "Clean up old terrain assets and dead code",
+      "description": "As a developer, I want all obsolete terrain assets and procedural map generation code removed.",
+      "acceptanceCriteria": [
+        "public/assets/terrain/grass/, dirt/, sand/, snow/, lava/, rock/ directories deleted (48 individual PNGs)",
+        "No remaining references to terrain_${type}_${variant} texture key pattern in any source file",
+        "No remaining references to removed constants: ZONE_REGIONS, ZONE_TERRAIN, DEFAULT_TERRAIN, getZoneAt",
+        "No remaining imports of removed zone constants (ZONE_FORGE etc.) in any file",
+        "Full typecheck passes with no errors",
+        "Application runs without console errors"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": "Most removals happen in earlier stories. This is a final sweep to catch anything missed. Use grep to verify no stale references remain."
+    }
+  ]
+}

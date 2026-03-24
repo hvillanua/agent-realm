@@ -1,0 +1,189 @@
+import Phaser from "phaser";
+import { zoneRegistry } from "../zones";
+import {
+  createHeroAnimations,
+  AgentSprite,
+} from "../entities/AgentSprite";
+import { AgentVisualSystem } from "../systems/AgentVisualSystem";
+import { agentStore } from "../../store/AgentStore";
+import { AgentSidebar } from "../../ui/AgentSidebar";
+
+export class VillageScene extends Phaser.Scene {
+  private map!: Phaser.Tilemaps.Tilemap;
+  private dragStart: { x: number; y: number } | null = null;
+  private visualSystem!: AgentVisualSystem;
+  private storeUnsubscribe: (() => void) | null = null;
+  private sidebar: AgentSidebar | null = null;
+  private isDragging = false;
+
+  constructor() {
+    super({ key: "VillageScene" });
+  }
+
+  create(): void {
+    this.createTilemap();
+    this.createBuildingMarkers();
+    this.setupCamera();
+
+    // Set up agent sprite system
+    createHeroAnimations(this);
+    this.visualSystem = new AgentVisualSystem(this);
+
+    // Subscribe to agent store updates
+    this.storeUnsubscribe = agentStore.onChange((agents) => {
+      this.visualSystem.sync(agents);
+      // Update sidebar if it's showing an agent
+      if (this.sidebar && this.sidebar.isOpen()) {
+        const agentId = this.sidebar.getAgentId();
+        if (agentId) {
+          const state = agents.get(agentId);
+          if (state) {
+            this.sidebar.updateAgent(agentId, state);
+          } else {
+            this.sidebar.removeAgent(agentId);
+          }
+        }
+      }
+    });
+
+    // Initial sync with any existing agents
+    const allAgents = agentStore.getAll();
+    if (allAgents.length > 0) {
+      const agentMap = new Map(allAgents.map((a) => [a.id, a]));
+      this.visualSystem.sync(agentMap);
+    }
+
+    // Click-to-inspect: detect clicks on agent sprites vs background
+    this.input.on(
+      "gameobjectdown",
+      (_pointer: Phaser.Input.Pointer, gameObject: Phaser.GameObjects.GameObject) => {
+        if (!this.sidebar) return;
+        if (gameObject instanceof AgentSprite) {
+          // Find the agent ID for this sprite
+          for (const [id, sprite] of this.visualSystem.getAllSprites()) {
+            if (sprite === gameObject) {
+              const state = agentStore.get(id);
+              if (state) {
+                this.sidebar.show(id, state, sprite.getCreatureType());
+              }
+              break;
+            }
+          }
+        }
+      },
+    );
+
+    // Close sidebar when clicking on empty map area (not dragging)
+    this.input.on(
+      "pointerup",
+      (_pointer: Phaser.Input.Pointer, currentlyOver: Phaser.GameObjects.GameObject[]) => {
+        if (!this.sidebar || !this.sidebar.isOpen()) return;
+        // Only close if it was a click (not a drag) and not on an AgentSprite
+        if (!this.isDragging) {
+          const clickedAgent = currentlyOver.some(
+            (obj) => obj instanceof AgentSprite,
+          );
+          if (!clickedAgent) {
+            this.sidebar.close();
+          }
+        }
+      },
+    );
+  }
+
+  /** Get the visual system for external access (e.g., click handling). */
+  getVisualSystem(): AgentVisualSystem {
+    return this.visualSystem;
+  }
+
+  /** Set the sidebar for agent click-to-inspect. */
+  setSidebar(sidebar: AgentSidebar): void {
+    this.sidebar = sidebar;
+  }
+
+  shutdown(): void {
+    if (this.storeUnsubscribe) {
+      this.storeUnsubscribe();
+      this.storeUnsubscribe = null;
+    }
+  }
+
+  /** Render the Tiled JSON map with the terrain tileset atlas. */
+  private createTilemap(): void {
+    const map = this.make.tilemap({ key: "village-map" });
+    const tileset = map.addTilesetImage("terrain", "terrain-tileset");
+    map.createLayer("Terrain", tileset!, 0, 0);
+    this.map = map;
+
+    // Parse zone positions from the Tiled "Zones" object layer
+    zoneRegistry.init(map);
+  }
+
+  /** Place text labels at zone centers. */
+  private createBuildingMarkers(): void {
+    for (const name of zoneRegistry.getNames()) {
+      const { x, y } = zoneRegistry.getCenter(name);
+
+      const label = this.add.text(x, y, name, {
+        fontSize: "11px",
+        color: "#e0d8c8",
+        fontFamily: "monospace",
+        stroke: "#000000",
+        strokeThickness: 3,
+      });
+      label.setOrigin(0.5, 0.5);
+      label.setDepth(y + 2);
+    }
+  }
+
+  /** Set up camera bounds, drag-to-pan, and scroll-to-zoom. */
+  private setupCamera(): void {
+    const cam = this.cameras.main;
+
+    // World bounds from Tiled map dimensions
+    const worldW = this.map.widthInPixels;
+    const worldH = this.map.heightInPixels;
+    const padding = 100;
+
+    cam.setBounds(-padding, -padding, worldW + padding * 2, worldH + padding * 2);
+
+    // Center camera on the middle of the square grid map
+    cam.centerOn(worldW / 2, worldH / 2);
+
+    // Drag-to-pan
+    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      this.dragStart = { x: pointer.x, y: pointer.y };
+      this.isDragging = false;
+    });
+
+    this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
+      if (!pointer.isDown || !this.dragStart) return;
+      const dx = pointer.x - this.dragStart.x;
+      const dy = pointer.y - this.dragStart.y;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        this.isDragging = true;
+      }
+      cam.scrollX -= dx / cam.zoom;
+      cam.scrollY -= dy / cam.zoom;
+      this.dragStart = { x: pointer.x, y: pointer.y };
+    });
+
+    this.input.on("pointerup", () => {
+      this.dragStart = null;
+    });
+
+    // Scroll-to-zoom
+    this.input.on(
+      "wheel",
+      (
+        _pointer: Phaser.Input.Pointer,
+        _gameObjects: Phaser.GameObjects.GameObject[],
+        _deltaX: number,
+        deltaY: number,
+      ) => {
+        const zoomDelta = deltaY > 0 ? -0.1 : 0.1;
+        cam.zoom = Phaser.Math.Clamp(cam.zoom + zoomDelta, 0.5, 3);
+      },
+    );
+  }
+}

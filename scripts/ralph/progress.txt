@@ -1,0 +1,102 @@
+# Ralph Progress Log
+Started: Tue Mar 24 21:35:40 JST 2026
+---
+
+## Codebase Patterns
+- Scripts in `scripts/` are ESM — use `import { fileURLToPath } from "url"` and `import.meta.url` instead of `__dirname`
+- tsconfig only includes `src/**/*.ts`; scripts are typechecked ad-hoc with `npx tsc --noEmit ... scripts/file.ts`
+- Tile atlas is 32 columns, 32x32px per tile, tiles sorted by PREFIX_ORDER in build-tileset.ts
+- Tiled tileset name is "terrain" — this must match in map JSON and Phaser addTilesetImage() calls
+- tile-index.json maps tile ID (0-based) → original HoMM3 filename; use this to find tile IDs for specific terrain types
+- Tiled JSON GIDs are 1-indexed (firstgid=1); convert from tile-index.json by adding 1
+- Village map JSON at public/assets/maps/village.json references tileset as external "../tilesets/terrain.tsj"
+- Zone terrain prefixes: Forge=tvlb (lava), Mine=rocktl (rock), Library=tsnb (snow), Tavern=tsab (sand), Camp=trdd (dirt), default=tgrb (grass)
+- Phaser asset keys: map='village-map', tileset image='terrain-tileset'; tileset name in Tiled JSON is 'terrain'
+- Zone positions come from `zoneRegistry.getCenter("ZoneName")` — must call `zoneRegistry.init(map)` first in VillageScene.createTilemap()
+
+---
+
+## 2026-03-24 21:37 JST - US-001
+- Created `scripts/build-tileset.ts` that packs 802 HoMM3 terrain tiles into a single atlas
+- Outputs: `public/assets/tilesets/terrain.png` (1024x832), `terrain.tsj` (Tiled JSON tileset), `tile-index.json`
+- Tiles grouped by terrain type prefix in logical order (grass→dirt→snow→sand→lava→swamp→subterranean→rough→water→rivers→shores→rock→edges→transitions)
+- Installed sharp + @types/sharp as devDependencies
+- Files changed: scripts/build-tileset.ts, public/assets/tilesets/terrain.png, terrain.tsj, tile-index.json, package.json, package-lock.json
+- **Learnings for future iterations:**
+  - ESM scripts need `fileURLToPath(import.meta.url)` for `__dirname` equivalent
+  - sharp composite works well for atlas generation — pass all overlay operations at once
+  - The 802 tiles produce a 32x26 grid (1024x832px)
+  - Prefix order matters for Tiled browsability — tiles are sorted by PREFIX_ORDER then by number
+---
+
+## 2026-03-24 22:00 JST - US-002
+- Created `scripts/build-village-map.ts` that generates `public/assets/maps/village.json` in Tiled JSON format
+- Map is 16x16 orthogonal, 32x32 tile size, with "Terrain" tile layer and "Zones" object layer
+- Terrain layer paints grass as default, lava for Forge, rock for Mine, snow for Library, sand for Tavern, dirt for Camp
+- Tile selection uses tile-index.json to find tiles by prefix, with deterministic pseudo-random variant for visual variety
+- Zones object layer has 5 named rectangles (Forge, Mine, Library, Tavern, Camp) with correct pixel coordinates
+- Tileset referenced as external `../tilesets/terrain.tsj` with firstgid=1
+- Files changed: scripts/build-village-map.ts, public/assets/maps/village.json
+- **Learnings for future iterations:**
+  - Tiled JSON GIDs are 1-indexed (0 = empty tile), so add FIRSTGID=1 to 0-based tile IDs from tile-index.json
+  - Tileset can be referenced as external source (relative path to .tsj) or embedded — external is cleaner
+  - Object layer rectangles use pixel coordinates (x, y, width, height), not tile coordinates
+  - The map JSON can be opened in Tiled GUI for visual refinement later
+---
+
+## 2026-03-24 - US-003
+- Updated BootScene to load Tiled JSON map and tileset atlas instead of 48 individual terrain PNGs
+- Removed `TERRAIN_TYPES` and `TERRAIN_VARIANTS` constants
+- Replaced terrain for-loop with `this.load.tilemapTiledJSON('village-map', ...)` and `this.load.image('terrain-tileset', ...)`
+- Hero spritesheet loading and loading progress text unchanged
+- Files changed: src/game/scenes/BootScene.ts
+- **Learnings for future iterations:**
+  - Phaser tileset image key is 'terrain-tileset', map key is 'village-map' — these are used in VillageScene's addTilesetImage() and make.tilemap()
+  - TERRAIN_TYPES/TERRAIN_VARIANTS were only used in BootScene, no other files referenced them
+---
+
+## 2026-03-24 - US-004
+- Replaced procedural 16x16 tilemap loop with Tiled JSON rendering in VillageScene
+- `createTilemap()` now uses `this.make.tilemap({ key: 'village-map' })`, `addTilesetImage('terrain', 'terrain-tileset')`, and `createLayer('Terrain', ...)`
+- Stored tilemap as `this.map` class property for future zone parsing (US-005)
+- Removed `ZONE_TERRAIN` and `DEFAULT_TERRAIN` constants
+- Removed `getZoneAt` and `MAP_COLS`/`MAP_ROWS` imports (no longer needed for camera bounds)
+- Camera bounds now use `this.map.widthInPixels` / `this.map.heightInPixels`
+- Files changed: src/game/scenes/VillageScene.ts
+- **Learnings for future iterations:**
+  - `addTilesetImage()` first arg must match the `"name"` field in the .tsj file (which is `"terrain"`)
+  - For external tilesets (.tsj), Phaser resolves the tileset name from the JSON at load time
+  - `createLayer()` returns the layer but we don't need to store it; the tilemap reference is enough
+  - `ZONE_REGIONS`, `tileToScreen`, `TILE_WIDTH`, `TILE_HEIGHT` are still used by `createBuildingMarkers()` — don't remove yet
+  - Manual browser verification needed — no browser testing tools configured
+---
+
+## 2026-03-24 - US-005 & US-006
+- Created `ZoneRegistry` singleton class in `src/game/zones.ts` with `init(map)` and `getCenter(zoneName)` methods
+- `init()` parses Tiled "Zones" object layer rectangles into center pixel positions
+- Removed `ZONE_REGIONS`, `ZONE_FORGE`, `ZONE_MINE`, `ZONE_LIBRARY`, `ZONE_TAVERN`, `ZONE_CAMP`, `getZoneAt`, `MAP_COLS`, `MAP_ROWS`
+- Kept `ZonePosition`, `TILE_WIDTH`, `TILE_HEIGHT`, `tileToScreen` (still used)
+- Simplified `ZonePosition` interface to just `x`, `y` (removed `tileX`, `tileY` — no longer needed since positions come from pixel coords)
+- Updated `VillageScene.createTilemap()` to call `zoneRegistry.init(this.map)` after tilemap creation
+- Updated `VillageScene.createBuildingMarkers()` to use `zoneRegistry.getNames()` and `zoneRegistry.getCenter()`
+- Updated `AgentVisualSystem` to import `zoneRegistry` and use `getCenter()` calls instead of constant imports
+- All 5 zone status mappings and blocked-agent fallback logic preserved
+- Typecheck passes
+- Files changed: src/game/zones.ts, src/game/scenes/VillageScene.ts, src/game/systems/AgentVisualSystem.ts
+- **Learnings for future iterations:**
+  - US-005 and US-006 are tightly coupled — removing old zone constants from zones.ts breaks AgentVisualSystem, so both must be done together
+  - ZonePosition was simplified to just {x, y} since Tiled provides pixel coords directly; tileX/tileY were only used internally by the old zoneCenter() helper
+  - `zoneRegistry.init(map)` must be called before `createBuildingMarkers()` and before any AgentVisualSystem.sync() calls
+  - Tiled object layer object `x`/`y` can be undefined in Phaser types — use `(obj.x ?? 0)` to handle this
+---
+
+## 2026-03-24 - US-007
+- Deleted 48 old individual terrain PNGs from public/assets/terrain/{grass,dirt,sand,snow,lava,rock}/
+- Verified no remaining references to `terrain_${type}_${variant}` texture keys in source
+- Verified no remaining references to removed constants (ZONE_REGIONS, ZONE_TERRAIN, DEFAULT_TERRAIN, getZoneAt, ZONE_FORGE, etc.)
+- Typecheck passes, vite build passes
+- Files changed: deleted public/assets/terrain/ (48 PNGs)
+- **Learnings for future iterations:**
+  - Previous stories (US-003 through US-006) already cleaned up all code references — this was purely an asset deletion task
+  - The PRD references in scripts/ralph/ still mention old paths but those are documentation only, not runtime references
+---

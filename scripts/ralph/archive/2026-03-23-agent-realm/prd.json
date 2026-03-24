@@ -1,0 +1,185 @@
+{
+  "project": "Agent Realm",
+  "branchName": "ralph/homm3-sprites",
+  "description": "Replace procedural rendering with HoMM3 PNG sprites for terrain tiles and hero characters, switch from isometric to square grid, and add floating state overlay icons",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Copy and organize HoMM3 terrain assets",
+      "description": "As a developer, I need the HoMM3 terrain tile PNGs organized in the project's public/assets/ directory so Vite can serve them as static files.",
+      "acceptanceCriteria": [
+        "Directory structure exists: public/assets/terrain/{grass,dirt,sand,snow,lava,rock}/",
+        "Terrain base tiles copied from /mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Miscellaneous - Terrains/bg/ into appropriate subdirectories",
+        "File naming: each terrain type has files named 0.png through 7.png (renamed from HoMM3 originals: tgrb000-007→grass, tdtb000-007→dirt, tsab000-007→sand, tsnb000-007→snow, tvlb000-007→lava, rocktl01-08→rock)",
+        "Each terrain PNG is 32x32 pixels",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": "Source terrain tiles are at /mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Miscellaneous - Terrains/bg/. Naming convention: tgrb=grass, tdtb=dirt, tsab=sand, tsnb=snow, tvlb=lava, rocktl=rock."
+    },
+    {
+      "id": "US-002",
+      "title": "Copy HoMM3 hero spritesheet",
+      "description": "As a developer, I need the HoMM3 hero adventure map spritesheet in public/assets/heroes/ so it can be loaded by Phaser.",
+      "acceptanceCriteria": [
+        "Directory exists: public/assets/heroes/",
+        "Hero spritesheet copied from '/mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Heroes - Heroes Adventure.png' to public/assets/heroes/hero-spritesheet.png",
+        "File is 4320x1350 RGBA PNG",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "Single large spritesheet containing all HoMM3 adventure map hero types in columns with animation frames in rows."
+    },
+    {
+      "id": "US-003",
+      "title": "Switch grid from isometric to square",
+      "description": "As a developer, I need the tile grid to use square 32x32 tiles so HoMM3 terrain tiles render correctly.",
+      "acceptanceCriteria": [
+        "TILE_WIDTH and TILE_HEIGHT both set to 32 in src/game/zones.ts",
+        "isoToScreen() replaced with orthogonal projection: x = col * TILE_WIDTH, y = row * TILE_HEIGHT",
+        "All zone center exports (ZONE_FORGE, ZONE_MINE, etc.) update automatically via the new projection",
+        "ZONE_COLORS and GROUND_COLOR constants removed from zones.ts (no longer needed)",
+        "Camera bounds in VillageScene.setupCamera() updated for square grid: world is MAP_COLS*32 x MAP_ROWS*32",
+        "Camera centers on the middle of the square grid map",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": "This changes the foundation. isoToScreen becomes trivial multiplication. Zone regions and getZoneAt() stay the same since they use tile coordinates, not pixels."
+    },
+    {
+      "id": "US-004",
+      "title": "Preload terrain tiles in BootScene",
+      "description": "As a developer, I need terrain tile PNGs loaded in Phaser's preload phase so they're available when VillageScene renders.",
+      "acceptanceCriteria": [
+        "BootScene has a preload() method that loads terrain PNGs for all 6 terrain types (grass, dirt, sand, snow, lava, rock)",
+        "Each terrain type loads 8 variants with texture keys: terrain_{type}_{variant} (e.g., terrain_grass_0)",
+        "Loading progress displayed to user (text showing percentage or 'Loading...' status)",
+        "VillageScene only starts after all assets are fully loaded (Phaser preload guarantees this)",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": "6 terrain types x 8 variants = 48 images. Each is 32x32px (~1KB each). Use this.load.image() in preload()."
+    },
+    {
+      "id": "US-005",
+      "title": "Render terrain with HoMM3 tiles",
+      "description": "As a user, I want to see the village map rendered with HoMM3 terrain tiles so zones are visually distinct.",
+      "acceptanceCriteria": [
+        "Each tile position renders a 32x32 HoMM3 terrain PNG instead of a procedural diamond",
+        "Zone-to-terrain mapping: default=grass, Forge=lava, Mine=rock, Library=snow, Tavern=sand, Camp=dirt",
+        "Tile variant selected deterministically per position using formula like (col*7 + row*13) % 8 for visual variety",
+        "Tiles use setOrigin(0, 0) for square grid (not 0.5 center origin)",
+        "Old procedural tile code removed: createTileTextures(), createDiamondTexture(), darkenColor()",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": "Replace VillageScene.createTilemap() internals. Keep the method but change it to use loaded terrain textures. ZONE_TERRAIN mapping constant maps zone name to terrain type string."
+    },
+    {
+      "id": "US-006",
+      "title": "Update building markers for square grid",
+      "description": "As a developer, I need zone labels to work on the square grid so users can identify each zone.",
+      "acceptanceCriteria": [
+        "Zone labels render at zone center positions on the square grid",
+        "Labels use readable text with stroke for contrast against terrain",
+        "Old isometric building marker code removed: BUILDING_COLORS constant, 3D diamond block drawing in createBuildingMarkers()",
+        "Simplified createBuildingMarkers() places text labels with dark background/stroke at zone centers",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": "Keep BUILDING_LABELS or inline the zone names. Remove BUILDING_COLORS and the diamond face drawing code."
+    },
+    {
+      "id": "US-007",
+      "title": "Preload hero spritesheet and define frame data",
+      "description": "As a developer, I need the hero spritesheet loaded and frame regions defined so hero sprites can be created.",
+      "acceptanceCriteria": [
+        "BootScene preload() loads the hero spritesheet from assets/heroes/hero-spritesheet.png",
+        "Spritesheet loaded with measured frame dimensions (inspect the actual PNG to determine frameWidth and frameHeight)",
+        "Frame data documented: which columns/rows correspond to which hero types and animation frames",
+        "At least 3 hero type regions identified in the spritesheet for knight, mage, goblin mapping",
+        "Typecheck passes"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": "The 4320x1350 spritesheet has heroes in columns. Approximate frame size is ~45x65px but must be verified by inspecting the actual image. Each hero type has idle and walking frames across 8 directions."
+    },
+    {
+      "id": "US-008",
+      "title": "Replace agent sprites with HoMM3 heroes",
+      "description": "As a user, I want agents to appear as HoMM3 adventure map heroes instead of procedural pixel creatures.",
+      "acceptanceCriteria": [
+        "Each creature type (knight, mage, goblin) maps to a distinct hero from the spritesheet",
+        "Heroes have at least idle and walk animations using spritesheet frames",
+        "Old procedural code removed: generateCreatureTextures(), drawCreatureFrame(), createCreatureAnimations(), CREATURE_COLORS constant",
+        "AgentSprite class updated with correct sprite dimensions for the new hero frames",
+        "Name labels positioned correctly above the new (larger) hero sprites",
+        "Interactive hit area sized correctly for click-to-inspect",
+        "creatureFromId() in AgentVisualSystem still deterministically assigns hero types",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": "AnimationName type simplified to 'walk' | 'idle'. DISPLAY_SCALE may need adjustment since HoMM3 heroes are larger than the old 16x16 sprites. Keep CREATURE_TYPES array and CreatureType type for hero assignment."
+    },
+    {
+      "id": "US-009",
+      "title": "Add state overlay icon system",
+      "description": "As a user, I want a floating icon above each hero showing what the agent is doing, since heroes no longer have work-specific animations.",
+      "acceptanceCriteria": [
+        "StateOverlay class or equivalent renders a small icon floating above the hero sprite",
+        "Icons rendered as Phaser Text with emoji/unicode or as small procedurally generated textures in a speech-bubble shape",
+        "State-to-icon mapping: Working/Bash=hammer, Working/Edit,Write=quill, Working/other=pickaxe, Idle=hourglass, Blocked=red exclamation, Done=gold star, Error=zzZ, Starting=none",
+        "Overlay is a child of AgentSprite container so it moves with the hero automatically",
+        "Old notifyFlag system removed from AgentSprite",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": "Can be implemented as a new StateOverlay.ts file or inline in AgentSprite.ts. The overlay replaces both the old notifyFlag AND the work-specific animations."
+    },
+    {
+      "id": "US-010",
+      "title": "Wire overlays into AgentVisualSystem",
+      "description": "As a developer, I need the visual system to set the correct overlay icon when agent status changes.",
+      "acceptanceCriteria": [
+        "statusToZoneAndAnim() returns simplified animation names (walk, idle) plus an overlay type",
+        "applyStatus() calls the overlay system to show/hide the appropriate icon based on status",
+        "AnimationName type only contains animations that exist in the hero spritesheet (walk, idle)",
+        "Old animation names removed: work-forge, work-mine, work-desk, celebrate, sleep",
+        "Agents still walk to correct zones based on status (Forge for Bash, Library for Edit/Write, Mine for other, Tavern for Idle, Camp for Starting/Done/Error)",
+        "Blocked agents still stay in their last zone with blocked overlay",
+        "Typecheck passes"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": "This is the wiring story that connects the overlay system (US-009) to the existing status mapping. Keep the zone movement logic intact, just simplify animation names and add overlay calls."
+    },
+    {
+      "id": "US-011",
+      "title": "Clean up old procedural rendering code",
+      "description": "As a developer, I want all obsolete procedural rendering code removed for a clean codebase.",
+      "acceptanceCriteria": [
+        "No references to old procedural texture generation functions remain in any file",
+        "No unused constants: CREATURE_COLORS, ZONE_COLORS, GROUND_COLOR, BUILDING_COLORS, NOTIFY_COLOR",
+        "No unused type exports related to old animation names (work-forge, work-mine, work-desk, celebrate, sleep)",
+        "notify_flag texture generation removed",
+        "Full typecheck passes with no errors",
+        "Application runs without console errors"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": "Final cleanup pass. Most removals happen in earlier stories, but this ensures nothing was missed."
+    }
+  ]
+}

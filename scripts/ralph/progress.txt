@@ -8,6 +8,9 @@ Started: Tue Mar 24 21:35:40 JST 2026
 - Tile atlas is 32 columns, 32x32px per tile, tiles sorted by PREFIX_ORDER in build-tileset.ts
 - Tiled tileset name is "terrain" — this must match in map JSON and Phaser addTilesetImage() calls
 - tile-index.json maps tile ID (0-based) → original HoMM3 filename; use this to find tile IDs for specific terrain types
+- Tiled JSON GIDs are 1-indexed (firstgid=1); convert from tile-index.json by adding 1
+- Village map JSON at public/assets/maps/village.json references tileset as external "../tilesets/terrain.tsj"
+- Zone terrain prefixes: Forge=tvlb (lava), Mine=rocktl (rock), Library=tsnb (snow), Tavern=tsab (sand), Camp=trdd (dirt), default=tgrb (grass)
 
 ---
 
@@ -22,4 +25,19 @@ Started: Tue Mar 24 21:35:40 JST 2026
   - sharp composite works well for atlas generation — pass all overlay operations at once
   - The 802 tiles produce a 32x26 grid (1024x832px)
   - Prefix order matters for Tiled browsability — tiles are sorted by PREFIX_ORDER then by number
+---
+
+## 2026-03-24 22:00 JST - US-002
+- Created `scripts/build-village-map.ts` that generates `public/assets/maps/village.json` in Tiled JSON format
+- Map is 16x16 orthogonal, 32x32 tile size, with "Terrain" tile layer and "Zones" object layer
+- Terrain layer paints grass as default, lava for Forge, rock for Mine, snow for Library, sand for Tavern, dirt for Camp
+- Tile selection uses tile-index.json to find tiles by prefix, with deterministic pseudo-random variant for visual variety
+- Zones object layer has 5 named rectangles (Forge, Mine, Library, Tavern, Camp) with correct pixel coordinates
+- Tileset referenced as external `../tilesets/terrain.tsj` with firstgid=1
+- Files changed: scripts/build-village-map.ts, public/assets/maps/village.json
+- **Learnings for future iterations:**
+  - Tiled JSON GIDs are 1-indexed (0 = empty tile), so add FIRSTGID=1 to 0-based tile IDs from tile-index.json
+  - Tileset can be referenced as external source (relative path to .tsj) or embedded — external is cleaner
+  - Object layer rectangles use pixel coordinates (x, y, width, height), not tile coordinates
+  - The map JSON can be opened in Tiled GUI for visual refinement later
 ---

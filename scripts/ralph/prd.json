@@ -35,7 +35,7 @@
         "Typecheck passes"
       ],
       "priority": 2,
-      "passes": false,
+      "passes": true,
       "notes": "Since we can't run the Tiled GUI editor in CLI, generate the JSON programmatically. The Tiled JSON format is well-documented. The map references the tileset from US-001. Tile GIDs in the data array are 1-indexed (0 = empty). To select the right tiles from the atlas, use the tile-index.json from US-001 to find tile IDs for each terrain type prefix. The map can later be opened and refined in Tiled GUI by the user."
     },
     {

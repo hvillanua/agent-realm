@@ -1,185 +1,128 @@
 {
   "project": "Agent Realm",
-  "branchName": "ralph/homm3-sprites",
-  "description": "Replace procedural rendering with HoMM3 PNG sprites for terrain tiles and hero characters, switch from isometric to square grid, and add floating state overlay icons",
+  "branchName": "ralph/tiled-map-import",
+  "description": "Replace procedural map generation with Tiled editor maps using full HoMM3 terrain tileset, zone object layers, and decoration support",
   "userStories": [
     {
       "id": "US-001",
-      "title": "Copy and organize HoMM3 terrain assets",
-      "description": "As a developer, I need the HoMM3 terrain tile PNGs organized in the project's public/assets/ directory so Vite can serve them as static files.",
+      "title": "Create terrain tileset atlas build script",
+      "description": "As a developer, I need a script that packs all 802 HoMM3 terrain tiles into a single atlas PNG with a Tiled-compatible tileset definition.",
       "acceptanceCriteria": [
-        "Directory structure exists: public/assets/terrain/{grass,dirt,sand,snow,lava,rock}/",
-        "Terrain base tiles copied from /mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Miscellaneous - Terrains/bg/ into appropriate subdirectories",
-        "File naming: each terrain type has files named 0.png through 7.png (renamed from HoMM3 originals: tgrb000-007→grass, tdtb000-007→dirt, tsab000-007→sand, tsnb000-007→snow, tvlb000-007→lava, rocktl01-08→rock)",
-        "Each terrain PNG is 32x32 pixels",
+        "Node.js script at scripts/build-tileset.ts uses sharp to read all PNGs from /mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Miscellaneous - Terrains/bg/",
+        "Outputs atlas PNG at public/assets/tilesets/terrain.png packed in a 32-column grid (32x32 per cell, ~1024x832px)",
+        "Outputs Tiled JSON tileset file at public/assets/tilesets/terrain.tsj with tilewidth:32, tileheight:32, sequential tile IDs, and image reference to terrain.png",
+        "Tiles grouped by terrain type prefix (all grass tgrb tiles together, then dirt trdd, snow tsnb, sand tsab, lava tvlb, etc.) for easy browsing in Tiled",
+        "A tile-index.json mapping file is generated listing each tile ID to its original HoMM3 filename",
+        "Script can be run with: npx tsx scripts/build-tileset.ts",
         "Typecheck passes"
       ],
       "priority": 1,
       "passes": true,
-      "notes": "Source terrain tiles are at /mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Miscellaneous - Terrains/bg/. Naming convention: tgrb=grass, tdtb=dirt, tsab=sand, tsnb=snow, tvlb=lava, rocktl=rock."
+      "notes": "Source tiles at /mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Miscellaneous - Terrains/bg/ — 802 PNGs, all 32x32. Prefix meanings: tgrb/d/m/s=grass, trdd/g=dirt, tsnb/d/m/s=snow, tsab=sand, tvlb/d/m/s=volcanic/lava, tswb/d/m/s=swamp, tsub/d/m/s=subterranean, trob/d/m/s=rough, watrtl=water, clrrvr/icyrvr/lavrvr/mudrvr=rivers, Tshrc/e=shores, rocktl=rock, EDG=edges, TRDC=transitions. Use sharp npm package. Install as devDependency if not present."
     },
     {
       "id": "US-002",
-      "title": "Copy HoMM3 hero spritesheet",
-      "description": "As a developer, I need the HoMM3 hero adventure map spritesheet in public/assets/heroes/ so it can be loaded by Phaser.",
+      "title": "Generate initial village map JSON for Tiled",
+      "description": "As a developer, I need a Tiled-compatible JSON map file with terrain and zone layers so Phaser can load it, since we cannot run the Tiled GUI editor from CLI.",
       "acceptanceCriteria": [
-        "Directory exists: public/assets/heroes/",
-        "Hero spritesheet copied from '/mnt/d/Descargas/PC _ Computer - Heroes of Might and Magic 3 - Heroes - Heroes Adventure.png' to public/assets/heroes/hero-spritesheet.png",
-        "File is 4320x1350 RGBA PNG",
+        "Script at scripts/build-village-map.ts generates public/assets/maps/village.json in Tiled JSON format",
+        "Map is orthogonal, 16x16 tiles, 32x32 tile size",
+        "Contains a 'Terrain' tile layer with tile GIDs referencing the terrain tileset from US-001",
+        "Terrain layer paints: grass as default, lava tiles in Forge zone (cols 1-4, rows 1-4), rock in Mine zone (cols 11-14, rows 1-4), snow in Library zone (cols 1-4, rows 8-11), sand in Tavern zone (cols 7-10, rows 6-9), dirt in Camp zone (cols 11-14, rows 11-14)",
+        "Contains a 'Zones' object layer with 5 rectangle objects named Forge, Mine, Library, Tavern, Camp with correct pixel coordinates matching the zone tile regions",
+        "The tileset reference in the JSON uses 'terrain' as the name and references '../tilesets/terrain.tsj' or embeds the tileset",
+        "Script can be run with: npx tsx scripts/build-village-map.ts",
         "Typecheck passes"
       ],
       "priority": 2,
-      "passes": true,
-      "notes": "Single large spritesheet containing all HoMM3 adventure map hero types in columns with animation frames in rows."
+      "passes": false,
+      "notes": "Since we can't run the Tiled GUI editor in CLI, generate the JSON programmatically. The Tiled JSON format is well-documented. The map references the tileset from US-001. Tile GIDs in the data array are 1-indexed (0 = empty). To select the right tiles from the atlas, use the tile-index.json from US-001 to find tile IDs for each terrain type prefix. The map can later be opened and refined in Tiled GUI by the user."
     },
     {
       "id": "US-003",
-      "title": "Switch grid from isometric to square",
-      "description": "As a developer, I need the tile grid to use square 32x32 tiles so HoMM3 terrain tiles render correctly.",
+      "title": "Update BootScene to load Tiled map and tileset",
+      "description": "As a developer, I need BootScene to load the Tiled JSON map and tileset atlas instead of 48 individual terrain PNGs.",
       "acceptanceCriteria": [
-        "TILE_WIDTH and TILE_HEIGHT both set to 32 in src/game/zones.ts",
-        "isoToScreen() replaced with orthogonal projection: x = col * TILE_WIDTH, y = row * TILE_HEIGHT",
-        "All zone center exports (ZONE_FORGE, ZONE_MINE, etc.) update automatically via the new projection",
-        "ZONE_COLORS and GROUND_COLOR constants removed from zones.ts (no longer needed)",
-        "Camera bounds in VillageScene.setupCamera() updated for square grid: world is MAP_COLS*32 x MAP_ROWS*32",
-        "Camera centers on the middle of the square grid map",
+        "BootScene.preload() calls this.load.tilemapTiledJSON('village-map', 'assets/maps/village.json')",
+        "BootScene.preload() calls this.load.image('terrain-tileset', 'assets/tilesets/terrain.png')",
+        "Old for-loop loading 48 individual terrain PNGs (terrain_{type}_{variant}) removed",
+        "TERRAIN_TYPES and TERRAIN_VARIANTS constants removed from BootScene",
+        "Hero spritesheet loading unchanged",
+        "Loading progress text still displayed during preload",
         "Typecheck passes"
       ],
       "priority": 3,
-      "passes": true,
-      "notes": "This changes the foundation. isoToScreen becomes trivial multiplication. Zone regions and getZoneAt() stay the same since they use tile coordinates, not pixels."
+      "passes": false,
+      "notes": "The tileset image key 'terrain-tileset' is what Phaser uses internally. The tileset name inside the Tiled JSON (from US-002) must match what's passed as the first arg to map.addTilesetImage() in VillageScene. Keep hero spritesheet and animation code as-is."
     },
     {
       "id": "US-004",
-      "title": "Preload terrain tiles in BootScene",
-      "description": "As a developer, I need terrain tile PNGs loaded in Phaser's preload phase so they're available when VillageScene renders.",
+      "title": "Replace procedural tilemap with Tiled JSON rendering",
+      "description": "As a user, I want the village map rendered from the Tiled-designed map so terrain looks richer with proper tile variety.",
       "acceptanceCriteria": [
-        "BootScene has a preload() method that loads terrain PNGs for all 6 terrain types (grass, dirt, sand, snow, lava, rock)",
-        "Each terrain type loads 8 variants with texture keys: terrain_{type}_{variant} (e.g., terrain_grass_0)",
-        "Loading progress displayed to user (text showing percentage or 'Loading...' status)",
-        "VillageScene only starts after all assets are fully loaded (Phaser preload guarantees this)",
-        "Typecheck passes"
+        "VillageScene.createTilemap() body replaced with: const map = this.make.tilemap({ key: 'village-map' }); const tileset = map.addTilesetImage('terrain', 'terrain-tileset'); map.createLayer('Terrain', tileset, 0, 0);",
+        "The Phaser.Tilemaps.Tilemap object stored as a class property (this.map) for later use by zone parsing",
+        "Old 16x16 loop with zone-to-terrain mapping and variant selection removed",
+        "ZONE_TERRAIN and DEFAULT_TERRAIN constants removed from VillageScene",
+        "Camera bounds updated to use map.widthInPixels and map.heightInPixels",
+        "Map renders correctly showing different terrain types per zone area",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
       ],
       "priority": 4,
-      "passes": true,
-      "notes": "6 terrain types x 8 variants = 48 images. Each is 32x32px (~1KB each). Use this.load.image() in preload()."
+      "passes": false,
+      "notes": "The tileset name passed to addTilesetImage() must match the 'name' field in the tileset definition inside village.json. If the tileset is embedded, it's in map.tilesets[0].name. If external (.tsj), it's the 'name' field in the TSJ file."
     },
     {
       "id": "US-005",
-      "title": "Render terrain with HoMM3 tiles",
-      "description": "As a user, I want to see the village map rendered with HoMM3 terrain tiles so zones are visually distinct.",
+      "title": "Create ZoneRegistry to parse zones from Tiled object layer",
+      "description": "As a developer, I need a ZoneRegistry singleton that reads zone rectangles from the Tiled map's object layer at runtime.",
       "acceptanceCriteria": [
-        "Each tile position renders a 32x32 HoMM3 terrain PNG instead of a procedural diamond",
-        "Zone-to-terrain mapping: default=grass, Forge=lava, Mine=rock, Library=snow, Tavern=sand, Camp=dirt",
-        "Tile variant selected deterministically per position using formula like (col*7 + row*13) % 8 for visual variety",
-        "Tiles use setOrigin(0, 0) for square grid (not 0.5 center origin)",
-        "Old procedural tile code removed: createTileTextures(), createDiamondTexture(), darkenColor()",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
+        "New ZoneRegistry class in src/game/zones.ts with init(map: Phaser.Tilemaps.Tilemap) and getCenter(zoneName: string): ZonePosition methods",
+        "init() reads map.getObjectLayer('Zones') and parses rectangle objects into zone centers (pixel coords: x + width/2, y + height/2)",
+        "Exported singleton instance: export const zoneRegistry = new ZoneRegistry()",
+        "ZONE_REGIONS hardcoded record removed",
+        "Old ZONE_FORGE, ZONE_MINE, ZONE_LIBRARY, ZONE_TAVERN, ZONE_CAMP constants removed",
+        "tileToScreen(), TILE_WIDTH, TILE_HEIGHT, MAP_COLS, MAP_ROWS, ZonePosition type kept",
+        "VillageScene calls zoneRegistry.init(this.map) after tilemap creation",
+        "Typecheck passes"
       ],
       "priority": 5,
-      "passes": true,
-      "notes": "Replace VillageScene.createTilemap() internals. Keep the method but change it to use loaded terrain textures. ZONE_TERRAIN mapping constant maps zone name to terrain type string."
+      "passes": false,
+      "notes": "Pattern follows agentStore singleton in src/store/AgentStore.ts. Tiled object layer objects have: name (string), x, y, width, height (all in pixels). Zone center = (x + width/2, y + height/2). The getCenter method should throw a clear error if called before init() or if zone name not found."
     },
     {
       "id": "US-006",
-      "title": "Update building markers for square grid",
-      "description": "As a developer, I need zone labels to work on the square grid so users can identify each zone.",
+      "title": "Wire AgentVisualSystem and building markers to ZoneRegistry",
+      "description": "As a developer, I need AgentVisualSystem and VillageScene building markers to use ZoneRegistry instead of hardcoded zone constants.",
       "acceptanceCriteria": [
-        "Zone labels render at zone center positions on the square grid",
-        "Labels use readable text with stroke for contrast against terrain",
-        "Old isometric building marker code removed: BUILDING_COLORS constant, 3D diamond block drawing in createBuildingMarkers()",
-        "Simplified createBuildingMarkers() places text labels with dark background/stroke at zone centers",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
+        "AgentVisualSystem imports zoneRegistry instead of ZONE_FORGE, ZONE_MINE, ZONE_LIBRARY, ZONE_TAVERN, ZONE_CAMP",
+        "statusToZoneAndAnim() uses zoneRegistry.getCenter('Forge'), zoneRegistry.getCenter('Mine'), etc.",
+        "Initial agent spawn position uses zoneRegistry.getCenter('Camp')",
+        "createBuildingMarkers() in VillageScene reads zone names and positions from zoneRegistry",
+        "All 5 zones correctly receive agents based on status (same routing logic as before)",
+        "Blocked agents still stay in their last zone",
+        "Typecheck passes"
       ],
       "priority": 6,
-      "passes": true,
-      "notes": "Keep BUILDING_LABELS or inline the zone names. Remove BUILDING_COLORS and the diamond face drawing code."
+      "passes": false,
+      "notes": "This is pure wiring — replace constant imports with zoneRegistry.getCenter() calls. The routing logic (which status maps to which zone) stays identical. lastZone map in AgentVisualSystem still works since it stores ZonePosition values."
     },
     {
       "id": "US-007",
-      "title": "Preload hero spritesheet and define frame data",
-      "description": "As a developer, I need the hero spritesheet loaded and frame regions defined so hero sprites can be created.",
+      "title": "Clean up old terrain assets and dead code",
+      "description": "As a developer, I want all obsolete terrain assets and procedural map generation code removed.",
       "acceptanceCriteria": [
-        "BootScene preload() loads the hero spritesheet from assets/heroes/hero-spritesheet.png",
-        "Spritesheet loaded with measured frame dimensions (inspect the actual PNG to determine frameWidth and frameHeight)",
-        "Frame data documented: which columns/rows correspond to which hero types and animation frames",
-        "At least 3 hero type regions identified in the spritesheet for knight, mage, goblin mapping",
-        "Typecheck passes"
-      ],
-      "priority": 7,
-      "passes": true,
-      "notes": "The 4320x1350 spritesheet has heroes in columns. Approximate frame size is ~45x65px but must be verified by inspecting the actual image. Each hero type has idle and walking frames across 8 directions."
-    },
-    {
-      "id": "US-008",
-      "title": "Replace agent sprites with HoMM3 heroes",
-      "description": "As a user, I want agents to appear as HoMM3 adventure map heroes instead of procedural pixel creatures.",
-      "acceptanceCriteria": [
-        "Each creature type (knight, mage, goblin) maps to a distinct hero from the spritesheet",
-        "Heroes have at least idle and walk animations using spritesheet frames",
-        "Old procedural code removed: generateCreatureTextures(), drawCreatureFrame(), createCreatureAnimations(), CREATURE_COLORS constant",
-        "AgentSprite class updated with correct sprite dimensions for the new hero frames",
-        "Name labels positioned correctly above the new (larger) hero sprites",
-        "Interactive hit area sized correctly for click-to-inspect",
-        "creatureFromId() in AgentVisualSystem still deterministically assigns hero types",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
-      ],
-      "priority": 8,
-      "passes": true,
-      "notes": "AnimationName type simplified to 'walk' | 'idle'. DISPLAY_SCALE may need adjustment since HoMM3 heroes are larger than the old 16x16 sprites. Keep CREATURE_TYPES array and CreatureType type for hero assignment."
-    },
-    {
-      "id": "US-009",
-      "title": "Add state overlay icon system",
-      "description": "As a user, I want a floating icon above each hero showing what the agent is doing, since heroes no longer have work-specific animations.",
-      "acceptanceCriteria": [
-        "StateOverlay class or equivalent renders a small icon floating above the hero sprite",
-        "Icons rendered as Phaser Text with emoji/unicode or as small procedurally generated textures in a speech-bubble shape",
-        "State-to-icon mapping: Working/Bash=hammer, Working/Edit,Write=quill, Working/other=pickaxe, Idle=hourglass, Blocked=red exclamation, Done=gold star, Error=zzZ, Starting=none",
-        "Overlay is a child of AgentSprite container so it moves with the hero automatically",
-        "Old notifyFlag system removed from AgentSprite",
-        "Typecheck passes",
-        "Verify in browser using dev-browser skill"
-      ],
-      "priority": 9,
-      "passes": true,
-      "notes": "Can be implemented as a new StateOverlay.ts file or inline in AgentSprite.ts. The overlay replaces both the old notifyFlag AND the work-specific animations."
-    },
-    {
-      "id": "US-010",
-      "title": "Wire overlays into AgentVisualSystem",
-      "description": "As a developer, I need the visual system to set the correct overlay icon when agent status changes.",
-      "acceptanceCriteria": [
-        "statusToZoneAndAnim() returns simplified animation names (walk, idle) plus an overlay type",
-        "applyStatus() calls the overlay system to show/hide the appropriate icon based on status",
-        "AnimationName type only contains animations that exist in the hero spritesheet (walk, idle)",
-        "Old animation names removed: work-forge, work-mine, work-desk, celebrate, sleep",
-        "Agents still walk to correct zones based on status (Forge for Bash, Library for Edit/Write, Mine for other, Tavern for Idle, Camp for Starting/Done/Error)",
-        "Blocked agents still stay in their last zone with blocked overlay",
-        "Typecheck passes"
-      ],
-      "priority": 10,
-      "passes": true,
-      "notes": "This is the wiring story that connects the overlay system (US-009) to the existing status mapping. Keep the zone movement logic intact, just simplify animation names and add overlay calls."
-    },
-    {
-      "id": "US-011",
-      "title": "Clean up old procedural rendering code",
-      "description": "As a developer, I want all obsolete procedural rendering code removed for a clean codebase.",
-      "acceptanceCriteria": [
-        "No references to old procedural texture generation functions remain in any file",
-        "No unused constants: CREATURE_COLORS, ZONE_COLORS, GROUND_COLOR, BUILDING_COLORS, NOTIFY_COLOR",
-        "No unused type exports related to old animation names (work-forge, work-mine, work-desk, celebrate, sleep)",
-        "notify_flag texture generation removed",
+        "public/assets/terrain/grass/, dirt/, sand/, snow/, lava/, rock/ directories deleted (48 individual PNGs)",
+        "No remaining references to terrain_${type}_${variant} texture key pattern in any source file",
+        "No remaining references to removed constants: ZONE_REGIONS, ZONE_TERRAIN, DEFAULT_TERRAIN, getZoneAt",
+        "No remaining imports of removed zone constants (ZONE_FORGE etc.) in any file",
         "Full typecheck passes with no errors",
         "Application runs without console errors"
       ],
-      "priority": 11,
-      "passes": true,
-      "notes": "Final cleanup pass. Most removals happen in earlier stories, but this ensures nothing was missed."
+      "priority": 7,
+      "passes": false,
+      "notes": "Most removals happen in earlier stories. This is a final sweep to catch anything missed. Use grep to verify no stale references remain."
     }
   ]
 }

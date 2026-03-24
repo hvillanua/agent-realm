@@ -11,6 +11,7 @@ Started: Tue Mar 24 21:35:40 JST 2026
 - Tiled JSON GIDs are 1-indexed (firstgid=1); convert from tile-index.json by adding 1
 - Village map JSON at public/assets/maps/village.json references tileset as external "../tilesets/terrain.tsj"
 - Zone terrain prefixes: Forge=tvlb (lava), Mine=rocktl (rock), Library=tsnb (snow), Tavern=tsab (sand), Camp=trdd (dirt), default=tgrb (grass)
+- Phaser asset keys: map='village-map', tileset image='terrain-tileset'; tileset name in Tiled JSON is 'terrain'
 
 ---
 
@@ -40,4 +41,15 @@ Started: Tue Mar 24 21:35:40 JST 2026
   - Tileset can be referenced as external source (relative path to .tsj) or embedded — external is cleaner
   - Object layer rectangles use pixel coordinates (x, y, width, height), not tile coordinates
   - The map JSON can be opened in Tiled GUI for visual refinement later
+---
+
+## 2026-03-24 - US-003
+- Updated BootScene to load Tiled JSON map and tileset atlas instead of 48 individual terrain PNGs
+- Removed `TERRAIN_TYPES` and `TERRAIN_VARIANTS` constants
+- Replaced terrain for-loop with `this.load.tilemapTiledJSON('village-map', ...)` and `this.load.image('terrain-tileset', ...)`
+- Hero spritesheet loading and loading progress text unchanged
+- Files changed: src/game/scenes/BootScene.ts
+- **Learnings for future iterations:**
+  - Phaser tileset image key is 'terrain-tileset', map key is 'village-map' — these are used in VillageScene's addTilesetImage() and make.tilemap()
+  - TERRAIN_TYPES/TERRAIN_VARIANTS were only used in BootScene, no other files referenced them
 ---

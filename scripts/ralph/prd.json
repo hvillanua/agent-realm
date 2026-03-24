@@ -52,7 +52,7 @@
         "Typecheck passes"
       ],
       "priority": 3,
-      "passes": false,
+      "passes": true,
       "notes": "The tileset image key 'terrain-tileset' is what Phaser uses internally. The tileset name inside the Tiled JSON (from US-002) must match what's passed as the first arg to map.addTilesetImage() in VillageScene. Keep hero spritesheet and animation code as-is."
     },
     {

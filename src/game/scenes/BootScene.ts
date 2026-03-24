@@ -1,9 +1,6 @@
 import Phaser from "phaser";
 import type { CreatureType } from "../entities/AgentSprite";
 
-const TERRAIN_TYPES = ["grass", "dirt", "sand", "snow", "lava", "rock"] as const;
-const TERRAIN_VARIANTS = 8;
-
 /**
  * Hero spritesheet frame data.
  *
@@ -65,15 +62,9 @@ export class BootScene extends Phaser.Scene {
       this.loadingText.setText(`Loading... ${Math.round(value * 100)}%`);
     });
 
-    // Load terrain tile PNGs: 6 types x 8 variants = 48 images
-    for (const type of TERRAIN_TYPES) {
-      for (let variant = 0; variant < TERRAIN_VARIANTS; variant++) {
-        this.load.image(
-          `terrain_${type}_${variant}`,
-          `assets/terrain/${type}/${variant}.png`,
-        );
-      }
-    }
+    // Load Tiled map and terrain tileset atlas
+    this.load.tilemapTiledJSON('village-map', 'assets/maps/village.json');
+    this.load.image('terrain-tileset', 'assets/tilesets/terrain.png');
 
     // Load hero spritesheet: 45 hero types x 18 rows = 810 frames at 96x75 each
     this.load.spritesheet("hero-spritesheet", "assets/heroes/hero-spritesheet.png", {

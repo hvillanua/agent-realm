@@ -12,6 +12,7 @@ Started: Tue Mar 24 21:35:40 JST 2026
 - Village map JSON at public/assets/maps/village.json references tileset as external "../tilesets/terrain.tsj"
 - Zone terrain prefixes: Forge=tvlb (lava), Mine=rocktl (rock), Library=tsnb (snow), Tavern=tsab (sand), Camp=trdd (dirt), default=tgrb (grass)
 - Phaser asset keys: map='village-map', tileset image='terrain-tileset'; tileset name in Tiled JSON is 'terrain'
+- Zone positions come from `zoneRegistry.getCenter("ZoneName")` — must call `zoneRegistry.init(map)` first in VillageScene.createTilemap()
 
 ---
 
@@ -68,4 +69,23 @@ Started: Tue Mar 24 21:35:40 JST 2026
   - `createLayer()` returns the layer but we don't need to store it; the tilemap reference is enough
   - `ZONE_REGIONS`, `tileToScreen`, `TILE_WIDTH`, `TILE_HEIGHT` are still used by `createBuildingMarkers()` — don't remove yet
   - Manual browser verification needed — no browser testing tools configured
+---
+
+## 2026-03-24 - US-005 & US-006
+- Created `ZoneRegistry` singleton class in `src/game/zones.ts` with `init(map)` and `getCenter(zoneName)` methods
+- `init()` parses Tiled "Zones" object layer rectangles into center pixel positions
+- Removed `ZONE_REGIONS`, `ZONE_FORGE`, `ZONE_MINE`, `ZONE_LIBRARY`, `ZONE_TAVERN`, `ZONE_CAMP`, `getZoneAt`, `MAP_COLS`, `MAP_ROWS`
+- Kept `ZonePosition`, `TILE_WIDTH`, `TILE_HEIGHT`, `tileToScreen` (still used)
+- Simplified `ZonePosition` interface to just `x`, `y` (removed `tileX`, `tileY` — no longer needed since positions come from pixel coords)
+- Updated `VillageScene.createTilemap()` to call `zoneRegistry.init(this.map)` after tilemap creation
+- Updated `VillageScene.createBuildingMarkers()` to use `zoneRegistry.getNames()` and `zoneRegistry.getCenter()`
+- Updated `AgentVisualSystem` to import `zoneRegistry` and use `getCenter()` calls instead of constant imports
+- All 5 zone status mappings and blocked-agent fallback logic preserved
+- Typecheck passes
+- Files changed: src/game/zones.ts, src/game/scenes/VillageScene.ts, src/game/systems/AgentVisualSystem.ts
+- **Learnings for future iterations:**
+  - US-005 and US-006 are tightly coupled — removing old zone constants from zones.ts breaks AgentVisualSystem, so both must be done together
+  - ZonePosition was simplified to just {x, y} since Tiled provides pixel coords directly; tileX/tileY were only used internally by the old zoneCenter() helper
+  - `zoneRegistry.init(map)` must be called before `createBuildingMarkers()` and before any AgentVisualSystem.sync() calls
+  - Tiled object layer object `x`/`y` can be undefined in Phaser types — use `(obj.x ?? 0)` to handle this
 ---

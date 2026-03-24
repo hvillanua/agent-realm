@@ -88,7 +88,7 @@
         "Typecheck passes"
       ],
       "priority": 5,
-      "passes": false,
+      "passes": true,
       "notes": "Pattern follows agentStore singleton in src/store/AgentStore.ts. Tiled object layer objects have: name (string), x, y, width, height (all in pixels). Zone center = (x + width/2, y + height/2). The getCenter method should throw a clear error if called before init() or if zone name not found."
     },
     {
@@ -105,7 +105,7 @@
         "Typecheck passes"
       ],
       "priority": 6,
-      "passes": false,
+      "passes": true,
       "notes": "This is pure wiring — replace constant imports with zoneRegistry.getCenter() calls. The routing logic (which status maps to which zone) stays identical. lastZone map in AgentVisualSystem still works since it stores ZonePosition values."
     },
     {

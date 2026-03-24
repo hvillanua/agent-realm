@@ -70,7 +70,7 @@
         "Verify in browser using dev-browser skill"
       ],
       "priority": 4,
-      "passes": false,
+      "passes": true,
       "notes": "The tileset name passed to addTilesetImage() must match the 'name' field in the tileset definition inside village.json. If the tileset is embedded, it's in map.tilesets[0].name. If external (.tsj), it's the 'name' field in the TSJ file."
     },
     {

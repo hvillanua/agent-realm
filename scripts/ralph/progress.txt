@@ -53,3 +53,19 @@ Started: Tue Mar 24 21:35:40 JST 2026
   - Phaser tileset image key is 'terrain-tileset', map key is 'village-map' — these are used in VillageScene's addTilesetImage() and make.tilemap()
   - TERRAIN_TYPES/TERRAIN_VARIANTS were only used in BootScene, no other files referenced them
 ---
+
+## 2026-03-24 - US-004
+- Replaced procedural 16x16 tilemap loop with Tiled JSON rendering in VillageScene
+- `createTilemap()` now uses `this.make.tilemap({ key: 'village-map' })`, `addTilesetImage('terrain', 'terrain-tileset')`, and `createLayer('Terrain', ...)`
+- Stored tilemap as `this.map` class property for future zone parsing (US-005)
+- Removed `ZONE_TERRAIN` and `DEFAULT_TERRAIN` constants
+- Removed `getZoneAt` and `MAP_COLS`/`MAP_ROWS` imports (no longer needed for camera bounds)
+- Camera bounds now use `this.map.widthInPixels` / `this.map.heightInPixels`
+- Files changed: src/game/scenes/VillageScene.ts
+- **Learnings for future iterations:**
+  - `addTilesetImage()` first arg must match the `"name"` field in the .tsj file (which is `"terrain"`)
+  - For external tilesets (.tsj), Phaser resolves the tileset name from the JSON at load time
+  - `createLayer()` returns the layer but we don't need to store it; the tilemap reference is enough
+  - `ZONE_REGIONS`, `tileToScreen`, `TILE_WIDTH`, `TILE_HEIGHT` are still used by `createBuildingMarkers()` — don't remove yet
+  - Manual browser verification needed — no browser testing tools configured
+---
